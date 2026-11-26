@@ -1,0 +1,66 @@
+import type { Metadata } from "next";
+import Image from "next/image";
+import { notFound } from "next/navigation";
+import { db } from "@/lib/db";
+import { cardSelect, visibleWhere } from "@/lib/content/queries";
+import { buildMetadata } from "@/lib/seo/metadata";
+import { breadcrumbSchema, graph, webPageSchema } from "@/lib/seo/schema";
+import { ArticleCard } from "@/components/article/ArticleCard";
+import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { LogoMark } from "@/components/layout/Logo";
+
+export const revalidate = 3600;
+
+const getAuthor = (slug: string) => db.author.findUnique({ where: { slug } });
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const a = await getAuthor((await params).slug);
+  if (!a) return { title: "Author not found", robots: { index: false } };
+  return buildMetadata({ title: a.name, description: a.bio?.slice(0, 160) || `Guides written by ${a.name}.`, path: `/authors/${a.slug}/` });
+}
+
+export default async function AuthorPage({ params }: { params: Promise<{ slug: string }> }) {
+  const author = await getAuthor((await params).slug);
+  if (!author) notFound();
+  const articles = await db.article.findMany({ where: { ...visibleWhere(), authorId: author.id }, select: cardSelect, orderBy: { publishedAt: "desc" }, take: 60 });
+  const socials = (Array.isArray(author.socials) ? author.socials : []) as { label: string; url: string }[];
+  const crumbs = [
+    { name: "Home", href: "/" },
+    { name: author.name, href: `/authors/${author.slug}/` },
+  ];
+
+  return (
+    <div className="container-site py-8">
+      <JsonLd data={graph(webPageSchema({ name: author.name, description: author.bio ?? "", href: crumbs[1].href, type: "AboutPage" }), breadcrumbSchema(crumbs))} />
+      <Breadcrumbs items={crumbs} />
+      <header className="mt-10 flex max-w-3xl flex-col gap-6 sm:flex-row sm:items-start">
+        {author.photoUrl ? (
+          <Image src={author.photoUrl} alt={author.name} width={112} height={112} className="h-28 w-28 rounded-full object-cover" />
+        ) : (
+          <LogoMark className="h-24 w-24 text-pompeian" />
+        )}
+        <div>
+          {author.role && <p className="eyebrow">{author.role}</p>}
+          <h1 className="mt-1 text-4xl font-semibold sm:text-5xl">{author.name}</h1>
+          {author.bio && <p className="mt-4 text-lg leading-relaxed text-ink-soft">{author.bio}</p>}
+          {socials.length > 0 && (
+            <p className="mt-4 flex gap-4 text-sm">
+              {socials.map((s) => (
+                <a key={s.url} href={s.url} rel="noopener me" target="_blank" className="link">{s.label}</a>
+              ))}
+            </p>
+          )}
+        </div>
+      </header>
+      <section aria-labelledby="by-author" className="mt-14">
+        <h2 id="by-author" className="border-b border-line pb-4 text-2xl font-semibold">Guides by {author.name}</h2>
+        <div className="mt-10 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
+          {articles.map((a) => (
+            <ArticleCard key={a.id} article={a} showDate />
+          ))}
+        </div>
+      </section>
+    </div>
+  );
+}

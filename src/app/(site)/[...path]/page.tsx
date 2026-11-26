@@ -1,0 +1,176 @@
+import type { Metadata } from "next";
+import { notFound, permanentRedirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { CATEGORY_CTA, RESERVED_SLUGS, SITE } from "@/lib/site";
+import { getAffiliateMap, getArticleByPath, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
+import { renderIntroHtml } from "@/lib/content/render";
+import { buildArticleProps, readFaqs } from "@/lib/content/article-props";
+import { buildMetadata } from "@/lib/seo/metadata";
+import { articleSchema, breadcrumbSchema, faqSchema, graph, itemListSchema, pompeiiPlaceNode, webPageSchema } from "@/lib/seo/schema";
+import { toHref } from "@/lib/utils";
+import { ArticleView } from "@/components/article/ArticleView";
+import { CategoryView } from "@/components/article/CategoryView";
+import { JsonLd } from "@/components/seo/JsonLd";
+
+/**
+ * One resolver for all content URLs:
+ *   /{category}/                    → category hub
+ *   /{category}/page/{n}/           → category hub, page n
+ *   /{category}/{slug}/             → article
+ *   /{slug}/                        → root-level article (e.g. /pompeii-and-vesuvius/)
+ * Old paths (renamed slugs) 308-redirect to the current URL.
+ */
+
+export const revalidate = 3600;
+export const dynamicParams = true;
+
+type Params = { path: string[] };
+
+export async function generateStaticParams(): Promise<Params[]> {
+  // Pre-render every public page at build time; new ones render on first request (ISR).
+  try {
+    const [cats, arts] = await Promise.all([
+      db.category.findMany({ select: { slug: true } }),
+      db.article.findMany({ where: visibleWhere(), select: { path: true } }),
+    ]);
+    return [...cats.map((c) => ({ path: [c.slug] })), ...arts.map((a) => ({ path: a.path.split("/") }))];
+  } catch {
+    return []; // DB unreachable at build → pages render on demand
+  }
+}
+
+type Resolved =
+  | { kind: "category"; category: NonNullable<Awaited<ReturnType<typeof getCategoryBySlug>>>; page: number }
+  | { kind: "article"; article: NonNullable<Awaited<ReturnType<typeof getArticleByPath>>> };
+
+async function resolve(segments: string[]): Promise<Resolved | null> {
+  const path = segments.map((s) => decodeURIComponent(s).toLowerCase()).join("/");
+  if (segments.length > 3 || RESERVED_SLUGS.has(segments[0])) return null;
+
+  if (segments.length === 3 && segments[1] === "page") {
+    const page = Number(segments[2]);
+    if (!Number.isInteger(page) || page < 2 || page > 500) return null;
+    const category = await getCategoryBySlug(segments[0]);
+    return category ? { kind: "category", category, page } : null;
+  }
+  if (segments.length === 1) {
+    const category = await getCategoryBySlug(segments[0]);
+    if (category) return { kind: "category", category, page: 1 };
+  }
+  if (segments.length <= 2) {
+    const article = await getArticleByPath(path);
+    if (article) return { kind: "article", article };
+  }
+  return null;
+}
+
+async function redirectIfMoved(segments: string[]) {
+  const from = segments.join("/");
+  const r = await db.redirect.findUnique({ where: { fromPath: from } });
+  if (r) permanentRedirect(toHref(r.toPath));
+}
+
+export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
+  const { path } = await params;
+  const r = await resolve(path);
+  if (!r) return { title: "Page not found", robots: { index: false } };
+
+  if (r.kind === "category") {
+    const c = r.category;
+    const base = toHref(c.slug);
+    const href = r.page > 1 ? `${base}page/${r.page}/` : base;
+    return buildMetadata({
+      title: r.page > 1 ? `${c.seoTitle || c.name} — page ${r.page}` : c.seoTitle || `${c.name}: ${SITE.shortName}`,
+      absoluteTitle: !!c.seoTitle && r.page === 1,
+      description: c.seoDescription || c.description || SITE.description,
+      path: href,
+      image: c.imageUrl,
+      section: c.navLabel || c.name,
+    });
+  }
+
+  const a = r.article;
+  return buildMetadata({
+    title: a.seoTitle || a.title,
+    absoluteTitle: !!a.seoTitle,
+    description: a.seoDescription || a.excerpt,
+    path: toHref(a.path),
+    canonical: a.canonicalUrl,
+    image: a.ogImageUrl || a.featuredImageUrl,
+    imageAlt: a.featuredImageAlt,
+    type: "article",
+    publishedTime: a.publishedAt,
+    modifiedTime: a.contentUpdatedAt,
+    section: a.category.navLabel || a.category.name,
+    tags: a.tags.map((t) => t.name),
+    authors: a.author ? [a.author.name] : undefined,
+    noIndex: a.noIndex,
+  });
+}
+
+export default async function ContentPage({ params }: { params: Promise<Params> }) {
+  const { path } = await params;
+  const r = await resolve(path);
+  if (!r) {
+    await redirectIfMoved(path);
+    notFound();
+  }
+
+  if (r.kind === "category") {
+    const c = r.category;
+    const { items, total, pages } = await getCategoryArticles(c.id, r.page);
+    if (r.page > pages) notFound();
+    const affiliates = await getAffiliateMap();
+    const introHtml = renderIntroHtml(c.intro, affiliates);
+    const ctaCfg = CATEGORY_CTA[c.slug];
+    const cta = ctaCfg && affiliates.get(ctaCfg.key)?.active ? ctaCfg : null;
+    const crumbs = [
+      { name: "Home", href: "/" },
+      { name: c.navLabel || c.name, href: toHref(c.slug) },
+      ...(r.page > 1 ? [{ name: `Page ${r.page}`, href: `${toHref(c.slug)}page/${r.page}/` }] : []),
+    ];
+    return (
+      <>
+        <JsonLd
+          data={graph(
+            webPageSchema({ name: c.name, description: c.seoDescription || c.description || "", href: crumbs[crumbs.length - 1].href, type: "CollectionPage" }),
+            breadcrumbSchema(crumbs),
+            itemListSchema(items.map((i) => ({ name: i.title, href: toHref(i.path) }))),
+          )}
+        />
+        <CategoryView category={c} introHtml={introHtml} items={items} page={r.page} pages={pages} total={total} crumbs={crumbs} cta={cta} />
+      </>
+    );
+  }
+
+  const a = r.article;
+  const props = await buildArticleProps(a);
+  const faqs = readFaqs(a.faqs);
+  const href = toHref(a.path);
+  return (
+    <>
+      <JsonLd
+        data={graph(
+          articleSchema({
+            title: a.title,
+            description: a.seoDescription || a.excerpt,
+            href,
+            image: a.ogImageUrl || a.featuredImageUrl || `/og/?title=${encodeURIComponent(a.title)}`,
+            publishedAt: a.publishedAt,
+            updatedAt: a.contentUpdatedAt,
+            authorName: a.author?.name || SITE.editorialTeam,
+            authorHref: a.author ? `/authors/${a.author.slug}/` : null,
+            section: a.category.name,
+            keywords: [a.focusKeyword, ...(a.secondaryKeywords?.split(",") ?? [])].map((k) => k?.trim()).filter((k): k is string => !!k),
+            schemaType: a.schemaType,
+            bodyHtml: props.html,
+          }),
+          pompeiiPlaceNode(),
+          breadcrumbSchema(props.crumbs),
+          faqs.length > 0 && faqSchema(faqs),
+        )}
+      />
+      <ArticleView {...props} />
+    </>
+  );
+}

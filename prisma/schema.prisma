@@ -1,0 +1,225 @@
+// The Pompeii Guide — content model.
+// Public URL of an article = "/" + Article.path + "/"
+//   path = "<category.slug>/<slug>"  (default)   e.g. pompeii-tickets/skip-the-line
+//   path = "<slug>"                  (rootLevel) e.g. pompeii-and-vesuvius
+// See docs/DATABASE.md.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  EDITOR
+}
+
+enum ArticleStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED // becomes public once publishedAt <= now
+  ARCHIVED
+}
+
+enum SchemaType {
+  ARTICLE
+  BLOG_POSTING
+  TOURIST_ATTRACTION // Article + a TouristAttraction "about" entity (sights inside Pompeii)
+}
+
+// ─────────────────────────── People ───────────────────────────
+
+/// Someone who can sign in to /admin.
+model User {
+  id                String    @id @default(cuid())
+  name              String
+  email             String    @unique
+  passwordHash      String
+  role              Role      @default(EDITOR)
+  passwordChangedAt DateTime  @default(now()) // sessions issued before this are rejected
+  lastLoginAt       DateTime?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  articles          Article[] @relation("CreatedBy")
+  media             Media[]
+}
+
+/// Public byline. Kept separate from User so a byline never exposes a login email.
+model Author {
+  id        String    @id @default(cuid())
+  name      String
+  slug      String    @unique
+  role      String?   // e.g. "Editorial team"
+  bio       String?
+  photoUrl  String?
+  website   String?
+  /// [{ "label": "Instagram", "url": "https://…" }] — only real accounts
+  socials   Json?
+  isDefault Boolean   @default(false)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  articles  Article[]
+}
+
+// ─────────────────────────── Taxonomy ─────────────────────────
+
+model Category {
+  id             String    @id @default(cuid())
+  name           String    // H1 on the hub page, e.g. "Pompeii Tickets"
+  navLabel       String?   // short label for menus, e.g. "Tickets"
+  slug           String    @unique
+  intro          String?   // sanitized HTML shown above the article list (avoids thin hub pages)
+  description    String?   // one-line plain text for cards
+  seoTitle       String?
+  seoDescription String?
+  imageUrl       String?
+  imageAlt       String?
+  sortOrder      Int       @default(0)
+  showInNav      Boolean   @default(true)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  articles       Article[]
+}
+
+model Tag {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  articles Article[]
+}
+
+// ─────────────────────────── Content ──────────────────────────
+
+model Article {
+  id                   String        @id @default(cuid())
+  title                String        // H1
+  slug                 String
+  path                 String        @unique
+  rootLevel            Boolean       @default(false)
+  excerpt              String        // cards + meta description fallback
+  summary              String?       // "Short answer" box under the H1 (plain text)
+  content              String        // sanitized HTML from the editor
+  status               ArticleStatus @default(DRAFT)
+  featured             Boolean       @default(false)
+  showToc              Boolean       @default(true)
+  showDisclosure       Boolean       @default(true) // affiliate disclosure note near the top
+  schemaType           SchemaType    @default(ARTICLE)
+
+  publishedAt          DateTime?
+  contentUpdatedAt     DateTime?     // the "Updated" date readers see
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  // Images
+  featuredImageUrl     String?
+  featuredImageAlt     String?
+  featuredImageCaption String?
+  featuredImageWidth   Int?
+  featuredImageHeight  Int?
+  thumbnailUrl         String?
+  ogImageUrl           String?
+
+  // Structured extras (JSON so editors can add rows freely)
+  /// [{ "label": "Location", "value": "Pompei (NA), Campania" }]
+  quickFacts           Json?
+  /// [{ "q": "…", "a": "…" }]
+  faqs                 Json?
+  /// [{ "title": "Pompeii Archaeological Park", "url": "https://…", "note": "…" }]
+  sources              Json?
+  /// Primary call to action shown after the content. Key of an AffiliateLink.
+  ctaLinkKey           String?
+  ctaTitle             String?
+  ctaText              String?
+  ctaLabel             String?
+
+  // SEO
+  seoTitle             String?
+  seoDescription       String?
+  canonicalUrl         String?
+  focusKeyword         String?
+  secondaryKeywords    String?       // comma-separated
+  noIndex              Boolean       @default(false)
+  inSitemap            Boolean       @default(true)
+
+  categoryId           String
+  category             Category      @relation(fields: [categoryId], references: [id])
+  authorId             String?
+  author               Author?       @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  createdById          String?
+  createdBy            User?         @relation("CreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+
+  tags                 Tag[]
+  relatedTo            RelatedArticle[] @relation("RelatedFrom")
+  relatedFrom          RelatedArticle[] @relation("RelatedTo")
+
+  @@unique([categoryId, slug])
+  @@index([status, publishedAt])
+  @@index([categoryId, status, publishedAt])
+  @@index([featured, publishedAt])
+}
+
+/// Hand-picked related articles (ordered). Automatic suggestions fill the rest by category/tags.
+model RelatedArticle {
+  articleId String
+  relatedId String
+  sortOrder Int     @default(0)
+  article   Article @relation("RelatedFrom", fields: [articleId], references: [id], onDelete: Cascade)
+  related   Article @relation("RelatedTo", fields: [relatedId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, relatedId])
+}
+
+/// Affiliate / partner links. Articles reference them by key; readers go through /go/<key>/,
+/// which counts the click and redirects. Change a partner URL once and every button updates.
+model AffiliateLink {
+  id          String   @id @default(cuid())
+  key         String   @unique // e.g. "pompeii-tickets"
+  label       String   // default button text, e.g. "See ticket options"
+  url         String   // destination (partner URL with your affiliate ID)
+  partner     String?  // e.g. "GetYourGuide" — shown in admin only
+  description String?
+  isActive    Boolean  @default(true)
+  clicks      Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Media {
+  id           String   @id @default(cuid())
+  url          String   @unique
+  filename     String
+  alt          String   @default("")
+  caption      String?
+  mimeType     String
+  size         Int
+  width        Int?
+  height       Int?
+  createdAt    DateTime @default(now())
+  uploadedById String?
+  uploadedBy   User?    @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+}
+
+/// Old public paths → current path (created automatically when a slug or category changes).
+model Redirect {
+  id        String   @id @default(cuid())
+  fromPath  String   @unique
+  toPath    String
+  createdAt DateTime @default(now())
+}
+
+/// Single-row site settings editable in /admin/settings.
+model SiteSettings {
+  id             Int      @id @default(1)
+  contactEmail   String?
+  legalName      String?  // business / owner name for legal pages
+  legalAddress   String?
+  socials        Json?    // [{ "label": "Instagram", "url": "https://…" }] — only real accounts
+  updatedAt      DateTime @updatedAt
+}

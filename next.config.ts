@@ -1,0 +1,62 @@
+import type { NextConfig } from "next";
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const siteHost = new URL(siteUrl).host;
+
+/** Extra external hosts next/image may optimise (comma-separated), e.g. a licensed image CDN. */
+const imageHosts = (process.env.IMAGE_HOSTS ?? "")
+  .split(",")
+  .map((h) => h.trim())
+  .filter(Boolean);
+
+const securityHeaders = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "X-Frame-Options", value: "SAMEORIGIN" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+];
+
+const noindex = [
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "Cache-Control", value: "no-store" },
+];
+
+const nextConfig: NextConfig = {
+  reactStrictMode: true,
+  poweredByHeader: false,
+  // Every public URL ends with "/" (e.g. /pompeii-tickets/skip-the-line/). Next redirects the other form with a 308.
+  trailingSlash: true,
+  images: {
+    formats: ["image/avif", "image/webp"],
+    deviceSizes: [360, 480, 640, 768, 1024, 1280, 1600, 1920],
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+    localPatterns: [{ pathname: "/uploads/**" }, { pathname: "/images/**" }],
+  },
+  experimental: {
+    // Server Actions check Origin against Host. Behind Hostinger's proxy, also accept the public domain.
+    serverActions: { bodySizeLimit: "6mb", allowedOrigins: [siteHost, `www.${siteHost}`] },
+  },
+  async redirects() {
+    // www → apex (one canonical host).
+    if (siteHost.startsWith("www.") || siteHost.startsWith("localhost") || siteHost.startsWith("127.")) return [];
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host" as const, value: `www.${siteHost}` }],
+        destination: `${siteUrl}/:path*`,
+        permanent: true,
+      },
+    ];
+  },
+  async headers() {
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      { source: "/admin/:path*", headers: noindex },
+      { source: "/login/:path*", headers: noindex },
+      { source: "/go/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+    ];
+  },
+};
+
+export default nextConfig;
