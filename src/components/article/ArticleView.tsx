@@ -5,19 +5,20 @@ import type { ProductBlockVariant, TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { readingMinutes, toHref } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
-import { Cover } from "@/components/ui/Cover";
+import { LogoMark } from "@/components/layout/Logo";
 import { QuickFacts, type Fact } from "@/components/article/QuickFacts";
-import { TableOfContents } from "@/components/article/TableOfContents";
+import { InThisGuide } from "@/components/article/InThisGuide";
 import { FAQ, type FaqItem } from "@/components/article/FAQ";
 import { Sources, type SourceItem } from "@/components/article/Sources";
 import { AuthorBox } from "@/components/article/AuthorBox";
 import { LastUpdated } from "@/components/article/LastUpdated";
-import { PopularArticles, PrevNext, RelatedArticles } from "@/components/article/RelatedArticles";
+import { PrevNext, RelatedArticles } from "@/components/article/RelatedArticles";
+import { BookingBar, TopPicks } from "@/components/article/ArticleBooking";
 import { AffiliateCTA, AffiliateNote } from "@/components/affiliate/AffiliateCTA";
 import { AdSlot } from "@/components/content/AdSlot";
 import { ProductBlock } from "@/components/tickets/ProductBlock";
 import { TicketFeature } from "@/components/tickets/TicketFeature";
-import { BookButton, PartnerLine, Price, Verified } from "@/components/tickets/parts";
+import { TicketArt, sceneFor } from "@/components/tickets/TicketArt";
 
 export type ArticleViewProps = {
   title: string;
@@ -27,8 +28,10 @@ export type ArticleViewProps = {
   /** Body split at product placeholders; html segments are trusted, sanitized markup. */
   segments: ({ kind: "html"; html: string } | { kind: "products"; variant: ProductBlockVariant; products: TicketCardData[] })[];
   path: string;
-  /** The product this article is the guide for (sidebar booking box). */
+  /** The product this article is the guide for (bottom booking bar). */
   ownProduct: TicketCardData | null;
+  /** Featured products for articles that have none of their own (same top picks + booking bar on every article). */
+  suggested: TicketCardData[];
   /** Closing "ready to book" box. */
   finalProduct: TicketCardData | null;
   toc: TocItem[];
@@ -52,79 +55,129 @@ export type ArticleViewProps = {
   preview?: boolean;
 };
 
+/** Products the guide recommends: its own product first, then those placed in the body (no duplicates). */
+function pickProducts(p: ArticleViewProps, max: number) {
+  const seen = new Set<string>();
+  const out: TicketCardData[] = [];
+  const add = (x: TicketCardData | null | undefined) => {
+    if (x && x.bookable && !seen.has(x.slug)) {
+      seen.add(x.slug);
+      out.push(x);
+    }
+  };
+  add(p.ownProduct);
+  for (const s of p.segments) if (s.kind === "products" && s.variant !== "table") s.products.forEach(add);
+  if (!out.length) p.suggested.forEach(add);
+  return out.slice(0, max);
+}
+
 export function ArticleView(p: ArticleViewProps) {
   const catLabel = p.category.navLabel || p.category.name;
   const minutes = readingMinutes(p.html);
-  const sidebarCta = p.cta;
+  const picks = pickProducts(p, 5);
+  // Products appear once, in "Our top picks" near the top: card blocks inside the body are not repeated
+  // (comparison tables stay). Neighbouring text segments are merged back together.
+  const body: ArticleViewProps["segments"] = [];
+  for (const s of p.segments) {
+    if (s.kind === "products" && s.variant !== "table") continue;
+    const last = body[body.length - 1];
+    if (s.kind === "html" && last?.kind === "html") body[body.length - 1] = { kind: "html", html: last.html + s.html };
+    else body.push(s);
+  }
+  const booking = p.ownProduct?.bookable ? p.ownProduct : picks[0] ?? null;
+  const slug = p.path.split("/").pop() || p.path;
+  const scene = sceneFor(p.ownProduct?.slug ?? slug, p.ownProduct?.categories ?? (p.category.slug === "pompeii-tickets" ? ["ENTRY_TICKET"] : []));
+  const showContents = p.showToc && p.toc.filter((t) => t.level === 2).length >= 3;
 
   return (
     <>
       {p.preview && (
         <p className="bg-ochre px-4 py-2 text-center text-sm font-semibold text-ink">Preview — this is how the article will look. It may not be public yet.</p>
       )}
-      <article>
-        <header className="container-site pt-6 sm:pt-8">
+      <article className="pb-4">
+        <div className="container-site pt-6 sm:pt-8">
+          <div className="mx-auto max-w-[52rem]">
           <Breadcrumbs items={p.crumbs} />
-          <div className="mt-8 max-w-4xl">
-            <p className="eyebrow">
-              <Link href={toHref(p.category.slug)} className="hover:underline">{catLabel}</Link>
-            </p>
-            <h1 className="mt-3 text-[2.15rem] font-semibold leading-[1.1] tracking-tight sm:text-5xl lg:text-[3.4rem]">{p.title}</h1>
-            <p className="mt-5 max-w-3xl text-[1.15rem] leading-relaxed text-ink-soft sm:text-xl">{p.excerpt}</p>
-            <p className="mt-6 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
-              {p.author && (
-                <>
-                  By <Link href={`/authors/${p.author.slug}/`} className="font-semibold text-ink hover:text-pompeian hover:underline">{p.author.name}</Link>
-                  <span aria-hidden="true">·</span>
-                </>
-              )}
-              <LastUpdated published={p.publishedAt} updated={p.updatedAt} />
-              <span aria-hidden="true">·</span>
-              <span>{minutes} min read</span>
-            </p>
           </div>
-        </header>
+        </div>
 
-        <figure className="container-site mt-8">
-          {p.image ? (
-            <>
-              <Image
-                src={p.image.url}
-                alt={p.image.alt}
-                width={p.image.width || 1600}
-                height={p.image.height || 900}
-                priority
-                sizes="(min-width: 1280px) 1216px, 100vw"
-                className="aspect-[16/8] w-full rounded-[2px] bg-parchment object-cover"
-              />
-              {p.image.caption && <figcaption className="mt-2 text-sm text-ink-muted">{p.image.caption}</figcaption>}
-            </>
-          ) : (
-            <Cover category={p.category.slug} label={catLabel} size="lg" className="aspect-[16/6] w-full rounded-[2px]" />
-          )}
-        </figure>
+        <div className="container-site mt-6 lg:mt-8">
+          {/* Single centred column: nothing beside the article. */}
+          <div className="mx-auto min-w-0 max-w-[52rem]">
+            <header>
+              <p className="eyebrow inline-flex items-center gap-2">
+                <span className="h-px w-6 bg-pompeian" aria-hidden="true" />
+                <Link href={toHref(p.category.slug)} className="hover:underline">{catLabel}</Link>
+              </p>
+              <h1 className="mt-3 text-[2.15rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.9rem] lg:text-[3.1rem]">{p.title}</h1>
+              <p className="mt-4 text-[1.12rem] leading-relaxed text-ink-soft sm:text-[1.2rem]">{p.excerpt}</p>
+              <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3 text-sm text-ink-muted">
+                {p.author && (
+                  <span className="inline-flex items-center gap-2.5">
+                    {p.author.photoUrl ? (
+                      <Image src={p.author.photoUrl} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
+                    ) : (
+                      <span className="grid h-9 w-9 place-items-center rounded-full bg-pompeian-soft" aria-hidden="true">
+                        <LogoMark className="h-5 w-5 text-pompeian" />
+                      </span>
+                    )}
+                    <span>
+                      By <Link href={`/authors/${p.author.slug}/`} className="font-semibold text-ink hover:text-pompeian hover:underline">{p.author.name}</Link>
+                    </span>
+                  </span>
+                )}
+                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                <LastUpdated published={p.publishedAt} updated={p.updatedAt} />
+                <span aria-hidden="true">·</span>
+                <span>{minutes} min read</span>
+              </div>
+            </header>
 
-        <div className="container-site mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_18rem] xl:grid-cols-[minmax(0,1fr)_20rem]">
-          <div className="min-w-0 max-w-prose">
-            {p.hasAffiliateLinks && <AffiliateNote />}
+            <figure className="mt-7">
+              {p.image ? (
+                <>
+                  <Image
+                    src={p.image.url}
+                    alt={p.image.alt}
+                    width={p.image.width || 1600}
+                    height={p.image.height || 900}
+                    priority
+                    sizes="(min-width: 1280px) 832px, (min-width: 1024px) 60vw, 100vw"
+                    className="aspect-[16/9] w-full rounded-[6px] bg-parchment object-cover"
+                  />
+                  {p.image.caption && <figcaption className="mt-2 text-sm text-ink-muted">{p.image.caption}</figcaption>}
+                </>
+              ) : (
+                <div className="aspect-[16/7] w-full overflow-hidden rounded-[6px] bg-parchment">
+                  <TicketArt scene={scene} />
+                </div>
+              )}
+            </figure>
 
             {p.summary && (
-              <section aria-label="The short answer" className="mt-6 border-l-4 border-pompeian bg-paper px-5 py-4">
-                <p className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-pompeian">The short answer</p>
-                <p className="mt-2 text-[1.08rem] leading-relaxed">{p.summary}</p>
+              <section aria-label="The short answer" className="mt-8 rounded-[6px] bg-ink px-5 py-5 text-ivory sm:px-7 sm:py-6">
+                <p className="inline-flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.16em] text-ochre">
+                  <span className="h-1.5 w-1.5 rounded-full bg-ochre" aria-hidden="true" />
+                  The short answer
+                </p>
+                <p className="mt-2.5 text-[1.08rem] leading-relaxed text-ivory/90">{p.summary}</p>
               </section>
             )}
 
-            {p.facts.length > 0 && (
-              <div className="mt-8">
-                <QuickFacts facts={p.facts} />
+            {p.facts.length > 0 && <QuickFacts facts={p.facts} variant="grid" title="At a glance" className="mt-6" />}
+
+            {p.hasAffiliateLinks && (
+              <div className="mt-6">
+                <AffiliateNote />
               </div>
             )}
 
-            {p.showToc && <TableOfContents items={p.toc} className="mt-8 lg:hidden" />}
+            {showContents && <InThisGuide items={p.toc} hasFaq={p.faqs.length > 0} className="mt-6" />}
 
-            <div className="mt-8">
-              {p.segments.map((s, i) =>
+            {picks.length > 0 && <TopPicks products={picks} currentPath={p.path} className="mt-6" />}
+
+            <div className="mt-10">
+              {body.map((s, i) =>
                 s.kind === "html" ? (
                   <div key={i} className="article-body" dangerouslySetInnerHTML={{ __html: s.html }} />
                 ) : (
@@ -140,8 +193,9 @@ export function ArticleView(p: ArticleViewProps) {
             <FAQ items={p.faqs} />
 
             {p.finalProduct && (
-              <section aria-labelledby="ready-to-book" className="mt-14">
-                <h2 id="ready-to-book" className="text-[1.75rem] font-semibold leading-tight">Ready to book?</h2>
+              <section aria-labelledby="ready-to-book" className="mt-16">
+                <p className="eyebrow">Plan your visit</p>
+                <h2 id="ready-to-book" className="mt-2 text-[1.9rem] font-semibold leading-tight">Ready to book?</h2>
                 <TicketFeature product={p.finalProduct} currentPath={p.path} eyebrow={p.ownProduct ? "Book this experience" : "Our recommendation"} className="mt-5" />
                 <p className="mt-3 text-[0.78rem] leading-relaxed text-ink-muted">
                   Booking links are affiliate links: we may earn a commission at no extra cost to you. Prices and availability are set by the booking partner.{" "}
@@ -149,6 +203,7 @@ export function ArticleView(p: ArticleViewProps) {
                 </p>
               </section>
             )}
+
             <Sources items={p.sources} />
 
             {p.tags.length > 0 && (
@@ -160,40 +215,17 @@ export function ArticleView(p: ArticleViewProps) {
               </p>
             )}
 
-            <PrevNext prev={p.prev} next={p.next} />
             {p.author && <AuthorBox author={p.author} />}
+            <PrevNext prev={p.prev} next={p.next} />
           </div>
-
-          <aside aria-label="Article sidebar" className="hidden lg:block">
-            <div className="sticky top-28 space-y-10">
-              {p.showToc && <TableOfContents items={p.toc} />}
-              {p.ownProduct?.bookable ? (
-                <div className="rounded-[6px] border border-line border-t-[3px] border-t-pompeian bg-paper p-5">
-                  <p className="eyebrow !text-[0.66rem]">Book this experience</p>
-                  <p className="mt-1.5 font-serif text-lg font-semibold leading-snug">{p.ownProduct.title}</p>
-                  <Price p={p.ownProduct} size="sm" className="mt-3" />
-                  <Verified p={p.ownProduct} className="mt-1.5" />
-                  <BookButton p={p.ownProduct} size="sm" className="mt-4 w-full" />
-                  <PartnerLine p={p.ownProduct} className="mt-2 w-full justify-center" />
-                </div>
-              ) : sidebarCta && (
-                <div className="border border-line bg-paper p-5">
-                  <p className="font-serif text-lg font-semibold leading-snug">{sidebarCta.title}</p>
-                  <a href={`/go/${sidebarCta.key}/`} rel="sponsored nofollow noopener" target="_blank" className="btn-primary mt-4 w-full !text-sm">
-                    {sidebarCta.label}
-                  </a>
-                  <p className="mt-2 text-center text-[0.72rem] text-ink-muted">Partner link</p>
-                </div>
-              )}
-              <PopularArticles items={p.popular.filter((x) => x.title !== p.title).slice(0, 5)} />
-            </div>
-          </aside>
         </div>
       </article>
 
       <div className="mt-16">
         <RelatedArticles items={p.related} />
       </div>
+
+      {booking && <BookingBar product={booking} />}
     </>
   );
 }

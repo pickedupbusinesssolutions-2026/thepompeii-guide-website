@@ -1,7 +1,7 @@
 import "server-only";
 import { getAffiliateMap, getPopular, getPrevNext, getRelated, type FullArticle } from "@/lib/content/queries";
 import { renderArticleHtml, splitProductBlocks } from "@/lib/content/render";
-import { getProductForArticle, getProductsForBlocks, type TicketCardData } from "@/lib/tickets/queries";
+import { getProductForArticle, getProductsForBlocks, getPublishedProducts, type TicketCardData } from "@/lib/tickets/queries";
 import type { ArticleViewProps } from "@/components/article/ArticleView";
 import type { Crumb } from "@/components/navigation/Breadcrumbs";
 import { toHref } from "@/lib/utils";
@@ -27,12 +27,13 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
   const { html, toc } = renderArticleHtml(a.content, affiliates);
   const raw = splitProductBlocks(html);
   const wanted = [...new Set(raw.flatMap((s) => (s.kind === "products" ? s.slugs : [])))];
-  const [related, { prev, next }, popular, blockProducts, ownProduct] = await Promise.all([
+  const [related, { prev, next }, popular, blockProducts, ownProduct, published] = await Promise.all([
     getRelated(a),
     getPrevNext(a),
     getPopular(6),
     wanted.length ? getProductsForBlocks(wanted) : Promise.resolve([] as TicketCardData[]),
     getProductForArticle(a.path),
+    getPublishedProducts(),
   ]);
   const all = blockProducts;
   const bySlug = new Map(all.map((p) => [p.slug, p]));
@@ -43,7 +44,11 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
         : { kind: "products" as const, variant: s.variant, products: s.slugs.includes("all") ? all : s.slugs.map((x) => bySlug.get(x)).filter((x): x is TicketCardData => !!x) },
     )
     .filter((s) => s.kind === "html" || s.products.length > 0);
-  const hasProducts = !!ownProduct || segments.some((s) => s.kind === "products");
+  const ownProducts = !!ownProduct || segments.some((s) => s.kind === "products");
+  // Articles with no products of their own still get the same booking structure, with the featured tickets & tours.
+  const featured = published.filter((p) => p.bookable && p.featured);
+  const suggested = ownProducts ? [] : (featured.length ? featured : published.filter((p) => p.bookable)).slice(0, 3);
+  const hasProducts = ownProducts || suggested.length > 0;
 
   const ctaLink = a.ctaLinkKey ? affiliates.get(a.ctaLinkKey) : undefined;
   const cta =
@@ -59,7 +64,8 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     segments,
     path: a.path,
     ownProduct,
-    finalProduct: ownProduct ?? (segments.find((s) => s.kind === "products" && s.variant !== "table") as { products: TicketCardData[] } | undefined)?.products[0] ?? null,
+    finalProduct: ownProduct ?? (segments.find((s) => s.kind === "products" && s.variant !== "table") as { products: TicketCardData[] } | undefined)?.products[0] ?? suggested[0] ?? null,
+    suggested,
     toc,
     showToc: a.showToc,
     category: a.category,

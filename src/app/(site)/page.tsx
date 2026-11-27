@@ -170,7 +170,7 @@ export default async function HomePage() {
                 <Link href="/pompeii-tours/best-pompeii-tours/" className="link">Best Pompeii tours</Link>
               </p>
             </div>
-            <FAQ items={faqs} title="Pompeii tickets & tours: FAQs" />
+            <FAQ items={faqs} title="Pompeii tickets & tours: FAQs" collapsible />
           </div>
         </section>
       )}

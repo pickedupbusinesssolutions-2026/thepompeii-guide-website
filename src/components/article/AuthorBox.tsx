@@ -6,23 +6,27 @@ type AuthorLike = { name: string; slug: string; role: string | null; bio: string
 
 export function AuthorBox({ author }: { author: AuthorLike }) {
   return (
-    <section aria-label="About the author" className="mt-14 flex gap-5 border-t-2 border-ink pt-6">
-      {author.photoUrl ? (
-        <Image src={author.photoUrl} alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-full object-cover" />
-      ) : (
-        <LogoMark className="h-14 w-14 text-pompeian" />
-      )}
-      <div>
-        <p className="text-xs font-bold uppercase tracking-[0.16em] text-ink-muted">Written by</p>
-        <p className="mt-1 font-serif text-lg font-semibold">
-          <Link href={`/authors/${author.slug}/`} className="hover:text-pompeian hover:underline">{author.name}</Link>
-        </p>
-        {author.role && <p className="text-sm text-ink-muted">{author.role}</p>}
-        {author.bio && <p className="mt-2 text-[0.97rem] leading-relaxed text-ink-soft">{author.bio}</p>}
-        <p className="mt-2 text-sm">
-          <Link href="/editorial-policy/" className="link">How we research and update our guides</Link>
-        </p>
+    <section aria-label="About the author" className="mt-14 rounded-[6px] border border-line border-l-4 border-l-pompeian bg-paper p-5 sm:p-7">
+      <div className="flex items-center gap-4">
+        {author.photoUrl ? (
+          <Image src={author.photoUrl} alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-full object-cover" />
+        ) : (
+          <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-pompeian-soft">
+            <LogoMark className="h-9 w-9 text-pompeian" />
+          </span>
+        )}
+        <div>
+          <p className="text-[0.7rem] font-bold uppercase tracking-[0.16em] text-pompeian">Researched &amp; written by</p>
+          <p className="mt-0.5 font-serif text-xl font-semibold">
+            <Link href={`/authors/${author.slug}/`} className="hover:text-pompeian hover:underline">{author.name}</Link>
+          </p>
+          {author.role && <p className="text-sm text-ink-muted">{author.role}</p>}
+        </div>
       </div>
+      {author.bio && <p className="mt-4 text-[0.98rem] leading-relaxed text-ink-soft">{author.bio}</p>}
+      <p className="mt-4 border-t border-line pt-3 text-sm">
+        <Link href="/editorial-policy/" className="link">How we research and update our guides</Link>
+      </p>
     </section>
   );
 }
