@@ -1,7 +1,10 @@
 import type { MetadataRoute } from "next";
 import { SITE } from "@/lib/site";
+import { isSitePublic } from "@/lib/site-mode";
 
 export default function robots(): MetadataRoute.Robots {
+  // Private mode: crawling stays allowed so search engines read the noindex on every page and drop anything already indexed; no sitemap.
+  if (!isSitePublic()) return { rules: [{ userAgent: "*", allow: "/", disallow: ["/admin", "/admin/", "/login", "/login/", "/go/"] }] };
   return {
     rules: [
       {
