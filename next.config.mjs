@@ -1,4 +1,4 @@
-import type { NextConfig } from "next";
+// Plain JavaScript (not .ts): Hostinger's older Linux falls back to the WASM compiler, which cannot load a TypeScript config.
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 const siteHost = new URL(siteUrl).host;
@@ -22,7 +22,8 @@ const noindex = [
   { key: "Cache-Control", value: "no-store" },
 ];
 
-const nextConfig: NextConfig = {
+/** @type {import("next").NextConfig} */
+const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   // Every public URL ends with "/" (e.g. /pompeii-tickets/skip-the-line/). Next redirects the other form with a 308.
@@ -30,7 +31,7 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     deviceSizes: [360, 480, 640, 768, 1024, 1280, 1600, 1920],
-    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https", hostname })),
     localPatterns: [{ pathname: "/uploads/**" }, { pathname: "/images/**" }],
   },
   experimental: {
@@ -43,7 +44,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        has: [{ type: "host" as const, value: `www.${siteHost}` }],
+        has: [{ type: "host", value: `www.${siteHost}` }],
         destination: `${siteUrl}/:path*`,
         permanent: true,
       },

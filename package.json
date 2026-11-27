@@ -5,8 +5,8 @@
   "description": "The Pompeii Guide — independent Pompeii travel guide and tourism affiliate publication.",
   "scripts": {
     "dev": "next dev",
-    "build": "prisma migrate deploy && prisma db seed && next build",
-    "build:app": "next build",
+    "build": "prisma migrate deploy && prisma db seed && next build --webpack",
+    "build:app": "next build --webpack",
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
