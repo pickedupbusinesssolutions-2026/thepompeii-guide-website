@@ -141,7 +141,7 @@ ${verify("The villa’s opening can differ from the main site. Check its status 
     ],
     sources: [SRC.park],
     cta: SIGHT_CTA,
-    related: ["what-to-see/house-of-the-faun", "plan-your-visit/how-long-to-spend", "pompeii-tickets/official-tickets"],
+    related: ["what-to-see/house-of-the-faun", "plan-your-visit/how-long-to-spend", "pompeii-tickets/how-to-buy-tickets"],
   },
   {
     category: "what-to-see",

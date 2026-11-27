@@ -223,3 +223,74 @@ model SiteSettings {
   socials        Json?    // [{ "label": "Instagram", "url": "https://…" }] — only real accounts
   updatedAt      DateTime @updatedAt
 }
+
+// ─────────────────────────── Tickets & tours (affiliate products) ───────────────────────────
+
+enum TicketCategory {
+  ENTRY_TICKET
+  SKIP_THE_LINE
+  GUIDED_TOUR
+  PRIVATE_TOUR
+  COMBO_TOUR
+  DAY_TRIP
+}
+
+/// Only set a badge the product data supports (e.g. an editorial pick stated in our own guide). Never invent sales claims.
+enum TicketBadge {
+  EDITORS_PICK
+  MOST_POPULAR
+  BEST_SELLER
+  TOP_RATED
+  BEST_VALUE
+  SKIP_THE_LINE
+  EARLY_ACCESS
+  PRIVATE_TOUR
+  COMBO_TICKET
+  FAMILY_FRIENDLY
+  NEW
+}
+
+/// A bookable ticket or tour sold by a partner. Shown as product cards that link to our own guide
+/// (internal) and to the partner (affiliate, via /go/<slug>/). Not marked up as schema.org Product.
+model TicketProduct {
+  id               String           @id @default(cuid())
+  title            String
+  slug             String           @unique
+  subtitle         String?
+  shortDescription String
+  description      String?
+  imageUrl         String?
+  imageAlt         String?
+  categories       TicketCategory[] // first one is the primary label
+  badge            TicketBadge?
+  rating           Float?           // only from the booking provider, never estimated
+  reviewCount      Int?
+  ratingSource     String?          // e.g. "GetYourGuide"
+  priceFrom        Float?
+  currency         String?          @default("EUR")
+  priceUnit        String?          // "adult", "person", "group of up to 5"
+  priceNote        String?
+  duration         String?
+  cancellation     String?
+  mobileVoucher    Boolean          @default(false)
+  groupSize        String?
+  entryType        String?
+  guide            String?
+  bestFor          String?
+  languages        String?
+  inclusions       Json?            // string[]
+  provider         String?
+  externalId       String?          // provider's product id, e.g. GetYourGuide tour id
+  affiliateUrl     String?
+  ctaLabel         String?
+  articlePath      String?          // our guide for this product, e.g. "pompeii-tours/guided-tour"
+  featured         Boolean          @default(false)
+  displayOrder     Int              @default(0)
+  published        Boolean          @default(true)
+  clicks           Int              @default(0)
+  lastVerifiedAt   DateTime?
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([published, displayOrder])
+}

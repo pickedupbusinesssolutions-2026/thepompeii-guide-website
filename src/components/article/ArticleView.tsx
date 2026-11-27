@@ -1,7 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ArticleCardData } from "@/lib/content/queries";
-import type { TocItem } from "@/lib/content/render";
+import type { ProductBlockVariant, TocItem } from "@/lib/content/render";
+import type { TicketCardData } from "@/lib/tickets/queries";
 import { readingMinutes, toHref } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
 import { Cover } from "@/components/ui/Cover";
@@ -14,12 +15,22 @@ import { LastUpdated } from "@/components/article/LastUpdated";
 import { PopularArticles, PrevNext, RelatedArticles } from "@/components/article/RelatedArticles";
 import { AffiliateCTA, AffiliateNote } from "@/components/affiliate/AffiliateCTA";
 import { AdSlot } from "@/components/content/AdSlot";
+import { ProductBlock } from "@/components/tickets/ProductBlock";
+import { TicketFeature } from "@/components/tickets/TicketFeature";
+import { BookButton, PartnerLine, Price, Verified } from "@/components/tickets/parts";
 
 export type ArticleViewProps = {
   title: string;
   summary: string | null;
   excerpt: string;
   html: string;
+  /** Body split at product placeholders; html segments are trusted, sanitized markup. */
+  segments: ({ kind: "html"; html: string } | { kind: "products"; variant: ProductBlockVariant; products: TicketCardData[] })[];
+  path: string;
+  /** The product this article is the guide for (sidebar booking box). */
+  ownProduct: TicketCardData | null;
+  /** Closing "ready to book" box. */
+  finalProduct: TicketCardData | null;
   toc: TocItem[];
   showToc: boolean;
   category: { name: string; navLabel: string | null; slug: string };
@@ -112,13 +123,32 @@ export function ArticleView(p: ArticleViewProps) {
 
             {p.showToc && <TableOfContents items={p.toc} className="mt-8 lg:hidden" />}
 
-            <div className="article-body mt-8" dangerouslySetInnerHTML={{ __html: p.html }} />
+            <div className="mt-8">
+              {p.segments.map((s, i) =>
+                s.kind === "html" ? (
+                  <div key={i} className="article-body" dangerouslySetInnerHTML={{ __html: s.html }} />
+                ) : (
+                  <ProductBlock key={i} products={s.products} variant={s.variant} currentPath={p.path} />
+                ),
+              )}
+            </div>
 
             <AdSlot name="article-end" />
 
             {p.cta && <AffiliateCTA className="mt-12" linkKey={p.cta.key} title={p.cta.title} text={p.cta.text} label={p.cta.label} />}
 
             <FAQ items={p.faqs} />
+
+            {p.finalProduct && (
+              <section aria-labelledby="ready-to-book" className="mt-14">
+                <h2 id="ready-to-book" className="text-[1.75rem] font-semibold leading-tight">Ready to book?</h2>
+                <TicketFeature product={p.finalProduct} currentPath={p.path} eyebrow={p.ownProduct ? "Book this experience" : "Our recommendation"} className="mt-5" />
+                <p className="mt-3 text-[0.78rem] leading-relaxed text-ink-muted">
+                  Booking links are affiliate links: we may earn a commission at no extra cost to you. Prices and availability are set by the booking partner.{" "}
+                  <Link href="/affiliate-disclosure/" className="underline underline-offset-2 hover:text-ink">Affiliate disclosure</Link>
+                </p>
+              </section>
+            )}
             <Sources items={p.sources} />
 
             {p.tags.length > 0 && (
@@ -137,7 +167,16 @@ export function ArticleView(p: ArticleViewProps) {
           <aside aria-label="Article sidebar" className="hidden lg:block">
             <div className="sticky top-28 space-y-10">
               {p.showToc && <TableOfContents items={p.toc} />}
-              {sidebarCta && (
+              {p.ownProduct?.bookable ? (
+                <div className="rounded-[6px] border border-line border-t-[3px] border-t-pompeian bg-paper p-5">
+                  <p className="eyebrow !text-[0.66rem]">Book this experience</p>
+                  <p className="mt-1.5 font-serif text-lg font-semibold leading-snug">{p.ownProduct.title}</p>
+                  <Price p={p.ownProduct} size="sm" className="mt-3" />
+                  <Verified p={p.ownProduct} className="mt-1.5" />
+                  <BookButton p={p.ownProduct} size="sm" className="mt-4 w-full" />
+                  <PartnerLine p={p.ownProduct} className="mt-2 w-full justify-center" />
+                </div>
+              ) : sidebarCta && (
                 <div className="border border-line bg-paper p-5">
                   <p className="font-serif text-lg font-semibold leading-snug">{sidebarCta.title}</p>
                   <a href={`/go/${sidebarCta.key}/`} rel="sponsored nofollow noopener" target="_blank" className="btn-primary mt-4 w-full !text-sm">

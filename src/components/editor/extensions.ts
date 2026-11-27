@@ -88,6 +88,48 @@ export const CtaBlock = Node.create({
   },
 });
 
+/** Ticket product cards: <aside data-products="slug,slug" data-variant="grid|feature|table">, rendered as real cards on the site. */
+export const ProductsBlock = Node.create({
+  name: "productsBlock",
+  group: "block",
+  atom: true,
+  selectable: true,
+  draggable: true,
+  addAttributes() {
+    return { products: { default: "" }, variant: { default: "grid" } };
+  },
+  parseHTML() {
+    return [
+      {
+        tag: "aside[data-products]",
+        priority: 70,
+        getAttrs: (el) => ({
+          products: (el as HTMLElement).getAttribute("data-products") ?? "",
+          variant: (el as HTMLElement).getAttribute("data-variant") || "grid",
+        }),
+      },
+    ];
+  },
+  renderHTML({ node }) {
+    const a = node.attrs;
+    return ["aside", a.variant && a.variant !== "grid" ? { "data-products": a.products, "data-variant": a.variant } : { "data-products": a.products }];
+  },
+  addNodeView() {
+    return ({ node }) => {
+      const dom = document.createElement("aside");
+      dom.setAttribute("data-cta", "");
+      dom.contentEditable = "false";
+      const t = document.createElement("strong");
+      t.textContent = `Ticket cards (${node.attrs.variant || "grid"})`;
+      const p = document.createElement("div");
+      p.textContent = node.attrs.products === "all" ? "All published products" : String(node.attrs.products).split(",").join(", ");
+      p.style.fontSize = "0.85rem";
+      dom.append(t, p);
+      return { dom };
+    };
+  },
+});
+
 export const AffLink = Mark.create({
   name: "affLink",
   priority: 1100,

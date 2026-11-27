@@ -1,0 +1,72 @@
+import "server-only";
+import { cache } from "react";
+import type { Prisma } from "@prisma/client";
+import { db } from "@/lib/db";
+import { isSafeAffiliateUrl } from "@/lib/tickets/meta";
+
+export const ticketCardSelect = {
+  id: true,
+  slug: true,
+  title: true,
+  subtitle: true,
+  shortDescription: true,
+  imageUrl: true,
+  imageAlt: true,
+  categories: true,
+  badge: true,
+  rating: true,
+  reviewCount: true,
+  ratingSource: true,
+  priceFrom: true,
+  currency: true,
+  priceUnit: true,
+  priceNote: true,
+  duration: true,
+  cancellation: true,
+  mobileVoucher: true,
+  groupSize: true,
+  entryType: true,
+  guide: true,
+  bestFor: true,
+  inclusions: true,
+  provider: true,
+  affiliateUrl: true,
+  ctaLabel: true,
+  articlePath: true,
+  featured: true,
+  lastVerifiedAt: true,
+} satisfies Prisma.TicketProductSelect;
+
+type Row = Prisma.TicketProductGetPayload<{ select: typeof ticketCardSelect }>;
+
+/** What the cards receive. The raw affiliate URL never reaches the page: buttons go through /go/<slug>/. */
+export type TicketCardData = Omit<Row, "affiliateUrl" | "inclusions"> & { inclusions: string[]; bookable: boolean };
+
+function toCard({ affiliateUrl, inclusions, ...p }: Row): TicketCardData {
+  return {
+    ...p,
+    inclusions: Array.isArray(inclusions) ? inclusions.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
+    bookable: isSafeAffiliateUrl(affiliateUrl),
+  };
+}
+
+const order: Prisma.TicketProductOrderByWithRelationInput[] = [{ displayOrder: "asc" }, { title: "asc" }];
+
+export const getPublishedProducts = cache(async () => {
+  const rows = await db.ticketProduct.findMany({ where: { published: true }, select: ticketCardSelect, orderBy: order });
+  return rows.map(toCard);
+});
+
+/** Products for in-article blocks, in the order the slugs were given ("all" = every published product). */
+export async function getProductsForBlocks(slugs: string[]) {
+  const all = await getPublishedProducts();
+  if (slugs.includes("all")) return all;
+  const bySlug = new Map(all.map((p) => [p.slug, p]));
+  return slugs.map((s) => bySlug.get(s)).filter((p): p is TicketCardData => !!p);
+}
+
+/** The product whose own guide is this article (e.g. the guided tour on /pompeii-tours/guided-tour/). */
+export async function getProductForArticle(path: string) {
+  const all = await getPublishedProducts();
+  return all.find((p) => p.articlePath === path) ?? null;
+}

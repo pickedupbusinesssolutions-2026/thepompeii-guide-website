@@ -4,6 +4,7 @@ import { db } from "@/lib/db";
 import { CATEGORY_CTA, RESERVED_SLUGS, SITE } from "@/lib/site";
 import { getAffiliateMap, getArticleByPath, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderIntroHtml } from "@/lib/content/render";
+import { getPublishedProducts } from "@/lib/tickets/queries";
 import { buildArticleProps, readFaqs } from "@/lib/content/article-props";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema, breadcrumbSchema, faqSchema, graph, itemListSchema, pompeiiPlaceNode, webPageSchema } from "@/lib/seo/schema";
@@ -120,7 +121,8 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
     const c = r.category;
     const { items, total, pages } = await getCategoryArticles(c.id, r.page);
     if (r.page > pages) notFound();
-    const affiliates = await getAffiliateMap();
+    const productHub = c.slug === "pompeii-tickets" || c.slug === "pompeii-tours";
+    const [affiliates, products] = await Promise.all([getAffiliateMap(), productHub && r.page === 1 ? getPublishedProducts() : Promise.resolve([])]);
     const introHtml = renderIntroHtml(c.intro, affiliates);
     const ctaCfg = CATEGORY_CTA[c.slug];
     const cta = ctaCfg && affiliates.get(ctaCfg.key)?.active ? ctaCfg : null;
@@ -138,7 +140,7 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             itemListSchema(items.map((i) => ({ name: i.title, href: toHref(i.path) }))),
           )}
         />
-        <CategoryView category={c} introHtml={introHtml} items={items} page={r.page} pages={pages} total={total} crumbs={crumbs} cta={cta} />
+        <CategoryView category={c} introHtml={introHtml} items={items} page={r.page} pages={pages} total={total} crumbs={crumbs} cta={cta} products={products} showAllProducts={c.slug === "pompeii-tours"} />
       </>
     );
   }

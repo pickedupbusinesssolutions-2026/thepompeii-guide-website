@@ -28,6 +28,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: `${SITE.url}/`, lastModified: newest },
+    { url: absoluteUrl("/tickets-and-tours/"), lastModified: newest },
     ...categories.map((c) => ({ url: absoluteUrl(toHref(c.slug)), lastModified: lastByCategory.get(c.id) ?? c.updatedAt })),
     ...articles.map((a) => ({
       url: absoluteUrl(toHref(a.path)),

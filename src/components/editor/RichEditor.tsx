@@ -5,7 +5,7 @@ import { EditorContent, useEditor, useEditorState, type Editor } from "@tiptap/r
 import StarterKit from "@tiptap/starter-kit";
 import { TableKit } from "@tiptap/extension-table";
 import { Placeholder } from "@tiptap/extensions";
-import { AffLink, BOX_OPTIONS, Box, CtaBlock, Figure } from "@/components/editor/extensions";
+import { AffLink, BOX_OPTIONS, Box, CtaBlock, Figure, ProductsBlock } from "@/components/editor/extensions";
 import { useFormDialog } from "@/components/admin/Dialog";
 import { uploadImage } from "@/server/actions/media.actions";
 import { cn } from "@/lib/utils";
@@ -66,6 +66,7 @@ export function RichEditor({
       Placeholder.configure({ placeholder: "Start with a direct answer, then the detail. Paste from Google Docs or Word keeps headings, lists and tables." }),
       Box,
       CtaBlock,
+      ProductsBlock,
       AffLink,
       Figure,
     ],
@@ -127,6 +128,7 @@ function Toolbar({ editor, internalLinks, affiliateKeys, minimal }: { editor: Ed
       box: e.isActive("box"),
       figure: e.isActive("figure"),
       cta: e.isActive("ctaBlock"),
+      products: e.isActive("productsBlock"),
       undo: e.can().undo(),
       redo: e.can().redo(),
     }),
@@ -180,6 +182,30 @@ function Toolbar({ editor, internalLinks, affiliateKeys, minimal }: { editor: Ed
     if (!v) return;
     if (s.cta) c().updateAttributes("ctaBlock", v).run();
     else c().insertContent({ type: "ctaBlock", attrs: v }).run();
+  };
+
+  const productsBlock = async () => {
+    const cur = s.products ? editor.getAttributes("productsBlock") : {};
+    const v = await ask("Ticket product cards", [
+      { name: "products", label: "Product slugs", value: cur.products || "", required: true, hint: "Comma-separated slugs from Admin → Tickets & tours, or “all”." },
+      {
+        name: "variant",
+        label: "Layout",
+        type: "select",
+        options: [
+          { value: "grid", label: "Cards (two per row)" },
+          { value: "feature", label: "Wide booking box" },
+          { value: "table", label: "Comparison table" },
+        ],
+        value: cur.variant || "grid",
+      },
+    ], s.products ? "Update" : "Insert");
+    if (!v) return;
+    const products = v.products.split(",").map((x) => x.trim().toLowerCase()).filter((x) => /^[a-z0-9][a-z0-9-]*$/.test(x)).join(",");
+    if (!products) return;
+    const attrs = { products, variant: v.variant };
+    if (s.products) c().updateAttributes("productsBlock", attrs).run();
+    else c().insertContent({ type: "productsBlock", attrs }).run();
   };
 
   const insertBox = async () => {
@@ -267,6 +293,9 @@ function Toolbar({ editor, internalLinks, affiliateKeys, minimal }: { editor: Ed
       <Btn title={s.box ? "Remove box" : "Wrap in a box (info, tip, warning, verify, pros/cons)"} active={s.box} onClick={insertBox}>☐ Box</Btn>
       <Btn title="Insert booking / CTA box" active={s.cta} onClick={ctaBlock}>
         <span className="rounded-[2px] bg-pompeian px-1.5 text-white">CTA</span>
+      </Btn>
+      <Btn title="Insert ticket / tour cards" active={s.products} onClick={productsBlock}>
+        <span className="rounded-[2px] border border-pompeian px-1.5 text-pompeian">Tickets</span>
       </Btn>
       {!minimal && (
         <select

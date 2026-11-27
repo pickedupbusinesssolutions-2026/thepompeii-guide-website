@@ -41,7 +41,7 @@ export function ArticleCard({ article, variant = "default", headingLevel = "h3",
   }
 
   return (
-    <article className={cn("group relative flex flex-col", variant === "lead" && "md:col-span-2")}>
+    <article className={cn("group relative flex h-full flex-col", variant === "lead" && "md:col-span-2")}>
       <div className={cn("relative overflow-hidden rounded-[2px] bg-parchment", variant === "lead" ? "aspect-[16/9]" : "aspect-[3/2]")}>
         {img ? (
           <Image
@@ -64,11 +64,16 @@ export function ArticleCard({ article, variant = "default", headingLevel = "h3",
           </Link>
         </H>
         <p className="mt-2 line-clamp-3 text-[0.97rem] leading-relaxed text-ink-soft">{article.excerpt}</p>
-        {showDate && article.publishedAt && (
-          <p className="mt-3 text-xs text-ink-muted">
-            Updated <time dateTime={(article.contentUpdatedAt ?? article.publishedAt).toISOString()}>{formatDate(article.contentUpdatedAt ?? article.publishedAt)}</time>
-          </p>
-        )}
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          <span className="inline-flex items-center gap-1.5 text-[0.88rem] font-semibold text-pompeian" aria-hidden="true">
+            Read guide <span className="transition-transform duration-200 group-hover:translate-x-1">→</span>
+          </span>
+          {showDate && article.publishedAt && (
+            <p className="text-xs text-ink-muted">
+              Updated <time dateTime={(article.contentUpdatedAt ?? article.publishedAt).toISOString()}>{formatDate(article.contentUpdatedAt ?? article.publishedAt)}</time>
+            </p>
+          )}
+        </div>
       </div>
     </article>
   );

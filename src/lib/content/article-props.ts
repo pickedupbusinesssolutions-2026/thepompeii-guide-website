@@ -1,6 +1,7 @@
 import "server-only";
 import { getAffiliateMap, getPopular, getPrevNext, getRelated, type FullArticle } from "@/lib/content/queries";
-import { renderArticleHtml } from "@/lib/content/render";
+import { renderArticleHtml, splitProductBlocks } from "@/lib/content/render";
+import { getProductForArticle, getProductsForBlocks, type TicketCardData } from "@/lib/tickets/queries";
 import type { ArticleViewProps } from "@/components/article/ArticleView";
 import type { Crumb } from "@/components/navigation/Breadcrumbs";
 import { toHref } from "@/lib/utils";
@@ -24,7 +25,25 @@ export function articleCrumbs(a: Pick<FullArticle, "title" | "path" | "rootLevel
 export async function buildArticleProps(a: FullArticle, opts: { preview?: boolean } = {}): Promise<ArticleViewProps> {
   const affiliates = await getAffiliateMap();
   const { html, toc } = renderArticleHtml(a.content, affiliates);
-  const [related, { prev, next }, popular] = await Promise.all([getRelated(a), getPrevNext(a), getPopular(6)]);
+  const raw = splitProductBlocks(html);
+  const wanted = [...new Set(raw.flatMap((s) => (s.kind === "products" ? s.slugs : [])))];
+  const [related, { prev, next }, popular, blockProducts, ownProduct] = await Promise.all([
+    getRelated(a),
+    getPrevNext(a),
+    getPopular(6),
+    wanted.length ? getProductsForBlocks(wanted) : Promise.resolve([] as TicketCardData[]),
+    getProductForArticle(a.path),
+  ]);
+  const all = blockProducts;
+  const bySlug = new Map(all.map((p) => [p.slug, p]));
+  const segments: ArticleViewProps["segments"] = raw
+    .map((s) =>
+      s.kind === "html"
+        ? s
+        : { kind: "products" as const, variant: s.variant, products: s.slugs.includes("all") ? all : s.slugs.map((x) => bySlug.get(x)).filter((x): x is TicketCardData => !!x) },
+    )
+    .filter((s) => s.kind === "html" || s.products.length > 0);
+  const hasProducts = !!ownProduct || segments.some((s) => s.kind === "products");
 
   const ctaLink = a.ctaLinkKey ? affiliates.get(a.ctaLinkKey) : undefined;
   const cta =
@@ -37,6 +56,10 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     summary: a.summary,
     excerpt: a.excerpt,
     html,
+    segments,
+    path: a.path,
+    ownProduct,
+    finalProduct: ownProduct ?? (segments.find((s) => s.kind === "products" && s.variant !== "table") as { products: TicketCardData[] } | undefined)?.products[0] ?? null,
     toc,
     showToc: a.showToc,
     category: a.category,
@@ -50,8 +73,8 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     facts: readFacts(a.quickFacts),
     faqs: readFaqs(a.faqs),
     sources: readSources(a.sources),
-    cta,
-    hasAffiliateLinks: a.showDisclosure && (html.includes('rel="sponsored') || !!cta),
+    cta: hasProducts ? null : cta,
+    hasAffiliateLinks: a.showDisclosure && (html.includes('rel="sponsored') || !!cta || hasProducts),
     related,
     popular,
     prev,

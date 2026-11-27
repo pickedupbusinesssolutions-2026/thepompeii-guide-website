@@ -228,3 +228,14 @@
 .tiptap .selectedCell { background: var(--color-ochre-soft); }
 .tiptap .ProseMirror-selectednode { outline: 3px solid var(--color-ochre); }
 .tiptap a[data-aff] { color: var(--color-pompeian); text-decoration: underline dashed; }
+
+/* ─────────────── Ticket explorer filters (no JS) ───────────────
+   Radio chips filter the grid with :has(). Under "All", non-featured cards (data-extra) stay hidden. */
+.tx:has(input[value="all"]:checked) .tx-item[data-extra] { display: none; }
+.tx:has(input[value="entry"]:checked) .tx-item:not([data-cats~="entry"]),
+.tx:has(input[value="skip"]:checked) .tx-item:not([data-cats~="skip"]),
+.tx:has(input[value="guided"]:checked) .tx-item:not([data-cats~="guided"]),
+.tx:has(input[value="private"]:checked) .tx-item:not([data-cats~="private"]),
+.tx:has(input[value="combo"]:checked) .tx-item:not([data-cats~="combo"]),
+.tx:has(input[value="daytrip"]:checked) .tx-item:not([data-cats~="daytrip"]) { display: none; }
+

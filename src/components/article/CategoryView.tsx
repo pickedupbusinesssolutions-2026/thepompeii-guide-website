@@ -1,9 +1,13 @@
+import Link from "next/link";
 import type { ArticleCardData } from "@/lib/content/queries";
 import { toHref } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
 import { ArticleCard } from "@/components/article/ArticleCard";
 import { Pagination } from "@/components/ui/Pagination";
 import { AffiliateCTA } from "@/components/affiliate/AffiliateCTA";
+import type { TicketCardData } from "@/lib/tickets/queries";
+import { TicketExplorer } from "@/components/tickets/TicketExplorer";
+import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 
 export function CategoryView({
   category,
@@ -14,6 +18,8 @@ export function CategoryView({
   total,
   crumbs,
   cta,
+  products = [],
+  showAllProducts = false,
 }: {
   category: { name: string; slug: string; description: string | null };
   introHtml: string;
@@ -23,6 +29,8 @@ export function CategoryView({
   total: number;
   crumbs: Crumb[];
   cta: { key: string; title: string; text: string; label: string } | null;
+  products?: TicketCardData[];
+  showAllProducts?: boolean;
 }) {
   const base = toHref(category.slug);
   return (
@@ -51,6 +59,20 @@ export function CategoryView({
               </div>
             )}
           </div>
+        )}
+
+        {page === 1 && products.length > 0 && (
+          <section aria-labelledby="hub-products" className="mb-16">
+            <div className="mb-7 flex flex-col gap-3 border-b border-line pb-5 sm:flex-row sm:items-end sm:justify-between">
+              <div className="max-w-2xl">
+                <h2 id="hub-products" className="text-2xl font-semibold sm:text-3xl">{showAllProducts ? "Compare Pompeii tours" : "Top Pompeii tickets & tours"}</h2>
+                <p className="mt-2 text-ink-soft">Filter by the kind of visit you want. Every option includes Pompeii entry.</p>
+              </div>
+              <Link href="/tickets-and-tours/" className="shrink-0 text-sm font-semibold text-pompeian hover:underline">Compare all side by side →</Link>
+            </div>
+            <TicketExplorer products={products} showEverything={showAllProducts} />
+            <AffiliateNote className="mt-6 max-w-3xl" />
+          </section>
         )}
 
         <section aria-labelledby="guides-list">

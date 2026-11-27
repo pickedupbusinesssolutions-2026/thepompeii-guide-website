@@ -5,6 +5,7 @@ export const BOX_KINDS = ["info", "tip", "warning", "verify", "highlight", "pros
 export type BoxKind = (typeof BOX_KINDS)[number];
 
 const KEY_RE = /^[a-z0-9][a-z0-9-]{0,62}$/;
+const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,89}$/;
 
 /**
  * Allow-list sanitizer for article / category HTML produced by the admin editor.
@@ -21,7 +22,7 @@ export function sanitizeArticleHtml(dirty: string) {
     allowedAttributes: {
       a: ["href", "title", "rel", "data-aff"],
       img: ["src", "alt", "width", "height"],
-      aside: ["data-box", "data-cta", "data-title", "data-text", "data-label"],
+      aside: ["data-box", "data-cta", "data-title", "data-text", "data-label", "data-products", "data-variant"],
       th: ["colspan", "rowspan", "scope"],
       td: ["colspan", "rowspan"],
       col: ["span"],
@@ -56,6 +57,14 @@ export function sanitizeArticleHtml(dirty: string) {
       },
       aside: (tagName, attribs) => {
         const out: Record<string, string> = {};
+        if (attribs["data-products"] !== undefined) {
+          // Ticket product block: comma-separated product slugs (or "all"), rendered as cards at view time.
+          const slugs = attribs["data-products"].split(",").map((x) => x.trim()).filter((x) => SLUG_RE.test(x)).slice(0, 12);
+          out["data-products"] = slugs.join(",");
+          const variant = attribs["data-variant"];
+          if (variant === "feature" || variant === "table") out["data-variant"] = variant;
+          return { tagName, attribs: out };
+        }
         if (attribs["data-cta"] !== undefined) {
           const key = attribs["data-cta"];
           out["data-cta"] = KEY_RE.test(key) ? key : "";

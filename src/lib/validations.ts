@@ -36,7 +36,7 @@ export const optionalUrl = z
   .transform((v) => v || null);
 
 /** Uploaded /uploads/… path, a /images/… static file, or an https URL. */
-const imageUrl = z
+export const imageUrl = z
   .string()
   .trim()
   .max(2000)
@@ -212,3 +212,100 @@ export const userFormSchema = z.object({
   role: z.enum(["ADMIN", "EDITOR"]),
   password: passwordSchema,
 });
+
+// ─────────────────────────── Ticket products ───────────────────────────
+
+const decimalField = (max: number) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => !v || (/^\d{1,6}([.,]\d{1,2})?$/.test(v) && Number(v.replace(",", ".")) <= max), "Enter a number such as 49 or 49.50")
+    .transform((v) => (v ? Number(v.replace(",", ".")) : null));
+
+/** https only: product buttons must never point at http, javascript: or relative URLs. */
+const httpsUrl = z
+  .string()
+  .trim()
+  .max(2000)
+  .refine((v) => {
+    if (!v) return true;
+    try {
+      const u = new URL(v);
+      return u.protocol === "https:" && !!u.hostname && !u.username && !u.password;
+    } catch {
+      return false;
+    }
+  }, "Must be a full https:// link")
+  .transform((v) => v || null);
+
+export const ticketProductFormSchema = z
+  .object({
+    id: z.string().optional(),
+    title: z.string().trim().min(3, "Add a title").max(140),
+    slug: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .min(2)
+      .max(90)
+      .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Lowercase letters, numbers and hyphens only"),
+    subtitle: optionalText(160),
+    shortDescription: z.string().trim().min(20, "Write at least one full sentence").max(320, "Max 320 characters"),
+    description: optionalText(2000),
+    imageUrl,
+    imageAlt: optionalText(200),
+    categories: z.array(z.enum(["ENTRY_TICKET", "SKIP_THE_LINE", "GUIDED_TOUR", "PRIVATE_TOUR", "COMBO_TOUR", "DAY_TRIP"])).min(1, "Pick at least one type").max(6),
+    badge: z
+      .enum(["", "EDITORS_PICK", "MOST_POPULAR", "BEST_SELLER", "TOP_RATED", "BEST_VALUE", "SKIP_THE_LINE", "EARLY_ACCESS", "PRIVATE_TOUR", "COMBO_TICKET", "FAMILY_FRIENDLY", "NEW"])
+      .transform((v) => v || null),
+    rating: decimalField(5),
+    reviewCount: z
+      .string()
+      .trim()
+      .refine((v) => !v || /^\d{1,7}$/.test(v), "Whole numbers only")
+      .transform((v) => (v ? Number(v) : null)),
+    ratingSource: optionalText(60),
+    priceFrom: decimalField(100000),
+    currency: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z]{3}$/, "Three-letter code, e.g. EUR"),
+    priceUnit: optionalText(40),
+    priceNote: optionalText(200),
+    duration: optionalText(60),
+    cancellation: optionalText(160),
+    mobileVoucher: checkbox,
+    groupSize: optionalText(60),
+    entryType: optionalText(100),
+    guide: optionalText(100),
+    bestFor: optionalText(120),
+    languages: optionalText(160),
+    inclusions: z
+      .string()
+      .max(3000)
+      .transform((v) => v.split(/\r?\n/).map((l) => l.replace(/^[-•*]\s*/, "").trim()).filter(Boolean).slice(0, 12).map((l) => l.slice(0, 160))),
+    provider: optionalText(60),
+    externalId: optionalText(80),
+    affiliateUrl: httpsUrl,
+    ctaLabel: optionalText(40),
+    articlePath: z
+      .string()
+      .trim()
+      .toLowerCase()
+      .transform((v) => v.replace(/^\/+|\/+$/g, ""))
+      .refine((v) => !v || /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(v), "An article path such as pompeii-tours/guided-tour")
+      .transform((v) => v || null),
+    featured: checkbox,
+    displayOrder: intField,
+    published: checkbox,
+    lastVerifiedAt: dateField.transform((v) => (v ? new Date(`${v.slice(0, 10)}T12:00:00Z`) : null)),
+  })
+  .superRefine((d, ctx) => {
+    if (d.imageUrl && !d.imageAlt) ctx.addIssue({ code: "custom", path: ["imageAlt"], message: "Describe the image for screen readers" });
+    if (d.rating != null && !d.ratingSource) ctx.addIssue({ code: "custom", path: ["ratingSource"], message: "Say where the rating comes from (e.g. GetYourGuide) — never enter a made-up rating" });
+    if (d.reviewCount != null && d.rating == null) ctx.addIssue({ code: "custom", path: ["rating"], message: "A review count needs the rating it belongs to" });
+    if (d.badge && ["MOST_POPULAR", "BEST_SELLER", "TOP_RATED"].includes(d.badge) && !d.ratingSource)
+      ctx.addIssue({ code: "custom", path: ["badge"], message: "This badge is a sales/review claim: only use it with sourced provider data (fill in the rating source)" });
+    if (d.priceFrom != null && !d.lastVerifiedAt) ctx.addIssue({ code: "custom", path: ["lastVerifiedAt"], message: "Add the date you checked the price" });
+  });

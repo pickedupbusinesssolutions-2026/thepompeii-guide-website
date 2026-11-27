@@ -164,13 +164,13 @@ ${tip("If you like the mosaics and frescoes, finish your trip at the National Ar
 <h2>Practicalities</h2>
 ${table(["Need", "Advice"], [["Pushchair", "Roman paving is rough — use a carrier or a sturdy, large-wheeled pushchair"], ["Toilets", "Near the entrances and at a few points inside — use them when you pass"], ["Food", "Bring snacks; there is a café near the Forum"], ["Heat", "Go early, carry water, hats and sun cream"], ["Tickets", "Children often qualify for free or reduced entry — check eligibility"]])}
 ${verify("Check current ticket rules for children on the " + a(SRC.park.url, "official website") + ".")}
-<p>A <a href="/pompeii-tours/family-tours/">family-friendly tour</a> or <a href="/pompeii-tours/private-tours/">private guide</a> can make a big difference for younger children.</p>`,
+<p>A <a href="/pompeii-tours/private-family-tour/">family-friendly tour</a> or <a href="/pompeii-tours/private-tour/">private guide</a> can make a big difference for younger children.</p>`,
     faqs: [
       { q: "Is Pompeii suitable for children?", a: "Yes. Keep the visit to two or three hours, go early to avoid heat and focus on sights like the amphitheatre, bakeries and street crossings." },
       { q: "Can you take a pushchair around Pompeii?", a: "You can, but the paving is very uneven. A baby carrier or a sturdy pushchair with large wheels is much easier." },
     ],
     sources: [SRC.park],
     cta: { key: "pompeii-guided-tours", title: "Family-friendly tours", text: "Short, story-led tours keep children engaged.", label: "Compare tours" },
-    related: ["pompeii-tours/family-tours", "what-to-see/plaster-casts", "plan-your-visit/accessibility"],
+    related: ["pompeii-tours/private-family-tour", "what-to-see/plaster-casts", "plan-your-visit/accessibility"],
   },
 ];

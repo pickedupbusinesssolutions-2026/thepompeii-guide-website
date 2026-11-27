@@ -10,6 +10,7 @@ const ITEMS = [
   { href: "/admin/articles/new/", label: "＋ New article", exact: true },
   { href: "/admin/categories/", label: "Categories", admin: true },
   { href: "/admin/authors/", label: "Authors", admin: true },
+  { href: "/admin/tickets/", label: "Tickets & tours" },
   { href: "/admin/affiliate-links/", label: "Affiliate links" },
   { href: "/admin/media/", label: "Media library" },
   { href: "/admin/settings/", label: "Settings", admin: true },

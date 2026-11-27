@@ -58,6 +58,12 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
     return `<a href="${affiliateHref(key)}" rel="${SPONSORED_REL}" target="_blank" class="aff-link">${inner}</a>`;
   });
 
+  // Ticket product links (/go/p/<slug>/): sponsored, new tab. A paragraph holding only the link becomes a button.
+  out = out.replace(/<a href="(\/go\/p\/[a-z0-9-]+\/)"[^>]*>/g, `<a href="$1" rel="${SPONSORED_REL}" target="_blank" class="aff-link">`);
+  out = out.replace(/<p>(?:<strong>)?<a href="(\/go\/p\/[a-z0-9-]+\/)"[^>]*>([\s\S]*?)<\/a>(?:<\/strong>)?<\/p>/g, (_m, href: string, inner: string) =>
+    `<p class="cta-action"><a href="${href}" rel="${SPONSORED_REL}" target="_blank" class="cta-btn">${inner.replace(/<\/?strong>/g, "")}<span class="sr-only"> (opens partner site in a new tab)</span></a></p>`,
+  );
+
   // External editorial links open in a new tab; internal links stay as they are.
   out = out.replace(/<a href="(https?:\/\/[^"]+)"([^>]*)>/g, (m, href: string, rest: string) => {
     let host = "";
@@ -83,7 +89,32 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
   return { html: out, toc };
 }
 
-/** Category intro HTML: same treatment, no TOC. */
+/** Category intro HTML: same treatment, no TOC. Product placeholders are not used in intros. */
 export function renderIntroHtml(html: string | null | undefined, affiliates: AffiliateMap) {
-  return html ? renderArticleHtml(html, affiliates).html : "";
+  return html ? renderArticleHtml(html, affiliates).html.replace(PRODUCT_BLOCK_RE, "") : "";
+}
+
+export type ProductBlockVariant = "grid" | "feature" | "table";
+export type BodySegment = { kind: "html"; html: string } | { kind: "products"; slugs: string[]; variant: ProductBlockVariant };
+
+const PRODUCT_BLOCK_RE = /<aside data-products="([^"]*)"(?: data-variant="([^"]*)")?>\s*<\/aside>/g;
+
+/**
+ * Splits rendered article HTML at product placeholders — <aside data-products="slug,slug" data-variant="grid|feature|table">
+ * (data-products="all" = every published product) — so real product cards can be rendered in their place.
+ */
+export function splitProductBlocks(html: string): BodySegment[] {
+  const segments: BodySegment[] = [];
+  let last = 0;
+  for (const m of html.matchAll(PRODUCT_BLOCK_RE)) {
+    const before = html.slice(last, m.index);
+    if (before.trim()) segments.push({ kind: "html", html: before });
+    const slugs = m[1].split(",").map((x) => x.trim()).filter((x) => /^[a-z0-9][a-z0-9-]{0,89}$/.test(x));
+    const variant: ProductBlockVariant = m[2] === "feature" || m[2] === "table" ? m[2] : "grid";
+    if (slugs.length) segments.push({ kind: "products", slugs, variant });
+    last = m.index + m[0].length;
+  }
+  const rest = html.slice(last);
+  if (rest.trim()) segments.push({ kind: "html", html: rest });
+  return segments;
 }
