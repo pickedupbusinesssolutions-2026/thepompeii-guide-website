@@ -1,3 +1,4 @@
+import { variantAt } from "@/lib/images/variants";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
@@ -97,7 +98,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     description: a.seoDescription || a.excerpt,
     path: toHref(a.path),
     canonical: a.canonicalUrl,
-    image: a.ogImageUrl || a.featuredImageUrl,
+    image: a.ogImageUrl || (a.featuredImageUrl && variantAt(a.featuredImageUrl, 1200)),
     imageAlt: a.featuredImageAlt,
     type: "article",
     publishedTime: a.publishedAt,
@@ -157,7 +158,7 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             title: a.title,
             description: a.seoDescription || a.excerpt,
             href,
-            image: a.ogImageUrl || a.featuredImageUrl || `/og/?title=${encodeURIComponent(a.title)}`,
+            image: a.ogImageUrl || (a.featuredImageUrl && variantAt(a.featuredImageUrl, 1200)) || `/og/?title=${encodeURIComponent(a.title)}`,
             publishedAt: a.publishedAt,
             updatedAt: a.contentUpdatedAt,
             authorName: a.author?.name || SITE.editorialTeam,

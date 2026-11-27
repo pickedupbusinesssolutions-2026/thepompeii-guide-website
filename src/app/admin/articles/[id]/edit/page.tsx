@@ -17,9 +17,12 @@ export default async function EditArticlePage({ params, searchParams }: { params
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-3xl font-semibold">Edit article</h1>
-        {initial.status === "PUBLISHED" && path && (
-          <Link href={`/${path}/`} target="_blank" className={adminBtn.secondary}>View live ↗</Link>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <Link href={`/admin/articles/${id}/photos/`} className={adminBtn.secondary}>Photos</Link>
+          {initial.status === "PUBLISHED" && path && (
+            <Link href={`/${path}/`} target="_blank" className={adminBtn.secondary}>View live ↗</Link>
+          )}
+        </div>
       </div>
       <ArticleForm
         key={id}

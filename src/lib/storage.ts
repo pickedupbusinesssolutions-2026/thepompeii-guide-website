@@ -70,6 +70,20 @@ export async function saveImage(buf: Buffer, ext: string, baseName = "image") {
   return `/uploads/${rel}`;
 }
 
+/**
+ * Saves one photo as a set of WebP widths: uploads/YYYY/MM/<descriptive-name>-<random>-<w>w.webp.
+ * Returns the URL of the largest file (see lib/images/variants.ts).
+ */
+export async function saveImageSet(files: { w: number; buf: Buffer }[], baseName = "image") {
+  const d = new Date();
+  const name = (baseName.replace(/[^a-z0-9-]/g, "").slice(0, 60) || "image") + "-" + randomBytes(4).toString("hex");
+  const dir = path.posix.join(String(d.getFullYear()), String(d.getMonth() + 1).padStart(2, "0"));
+  await mkdir(path.join(ROOT, dir), { recursive: true });
+  const sorted = [...files].sort((a, b) => a.w - b.w);
+  for (const f of sorted) await writeFile(path.join(ROOT, dir, `${name}-${f.w}w.webp`), f.buf, { flag: "wx" });
+  return `/uploads/${dir}/${name}-${sorted[sorted.length - 1].w}w.webp`;
+}
+
 /** Reads a stored file; returns null for anything outside the upload root. */
 export async function readImage(segments: string[]) {
   if (segments.some((s) => !/^[\w-]+(\.[a-z0-9]+)?$/i.test(s))) return null;

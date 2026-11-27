@@ -1,6 +1,7 @@
 import "server-only";
 import { SITE } from "@/lib/site";
-import { slugify } from "@/lib/utils";
+import { HEADING_RE, headingIdFactory } from "@/lib/content/headings";
+import { PHOTO_SIZES, variantAt, variantSrcSet } from "@/lib/images/variants";
 
 export type TocItem = { id: string; text: string; level: 2 | 3 };
 export type AffiliateMap = Map<string, { label: string; active: boolean }>;
@@ -23,14 +24,11 @@ export function affiliateHref(key: string) {
  */
 export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
   const toc: TocItem[] = [];
-  const used = new Set<string>();
+  const nextId = headingIdFactory();
   const siteHost = new URL(SITE.url).host;
 
-  let out = html.replace(/<h([23])>([\s\S]*?)<\/h\1>/g, (_m, lvl: string, inner: string) => {
-    const text = decode(inner.replace(/<[^>]+>/g, "")).trim();
-    let id = slugify(text) || "section";
-    for (let i = 2; used.has(id); i++) id = `${slugify(text) || "section"}-${i}`;
-    used.add(id);
+  let out = html.replace(HEADING_RE, (_m, lvl: string, inner: string) => {
+    const { id, text } = nextId(inner);
     toc.push({ id, text, level: Number(lvl) as 2 | 3 });
     return `<h${lvl} id="${id}">${inner}</h${lvl}>`;
   });
@@ -83,7 +81,13 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
   // A pros box directly followed by a cons box is shown side by side.
   out = out.replace(/(<aside data-box="pros">[\s\S]*?<\/aside>)(<aside data-box="cons">[\s\S]*?<\/aside>)/g, '<div class="proscons">$1$2</div>');
 
-  out = out.replace(/<img /g,'<img loading="lazy" decoding="async" ');
+  // Editor images: lazy, and photos uploaded as a WebP size set get srcset (lib/images/variants.ts).
+  out = out.replace(/<img src="([^"]+)"/g, (_m, src: string) => {
+    const set = variantSrcSet(src);
+    return set
+      ? `<img loading="lazy" decoding="async" src="${variantAt(src, 1200)}" srcset="${set}" sizes="${PHOTO_SIZES.inline}"`
+      : `<img loading="lazy" decoding="async" src="${src}"`;
+  });
   out = out.replace(/<table>/g, '<div class="table-scroll" role="region" aria-label="Table, scroll sideways on small screens" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
 
   return { html: out, toc };

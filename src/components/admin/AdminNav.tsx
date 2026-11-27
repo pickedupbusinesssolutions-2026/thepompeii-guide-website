@@ -12,6 +12,7 @@ const ITEMS = [
   { href: "/admin/authors/", label: "Authors", admin: true },
   { href: "/admin/tickets/", label: "Tickets & tours" },
   { href: "/admin/affiliate-links/", label: "Affiliate links" },
+  { href: "/admin/photos/", label: "Article photos" },
   { href: "/admin/media/", label: "Media library" },
   { href: "/admin/settings/", label: "Settings", admin: true },
   { href: "/admin/users/", label: "Users", admin: true },

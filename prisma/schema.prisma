@@ -158,6 +158,7 @@ model Article {
   tags                 Tag[]
   relatedTo            RelatedArticle[] @relation("RelatedFrom")
   relatedFrom          RelatedArticle[] @relation("RelatedTo")
+  images               ArticleImage[]
 
   @@unique([categoryId, slug])
   @@index([status, publishedAt])
@@ -189,6 +190,55 @@ model AffiliateLink {
   clicks      Int      @default(0)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
+}
+
+/// Editorial photography for articles (kept separate from ticket/product images).
+enum ArticleImageRole {
+  FEATURED // hero, article cards and social preview; copied to Article.featuredImage*
+  INLINE   // one photograph inside a section
+  GALLERY  // shown as a group with the other gallery photos of the same section
+}
+
+/// Where a picture comes from. AI_GENERATED pictures are credited as such on the page.
+enum ImageSource {
+  PHOTO
+  LICENSED
+  AI_GENERATED
+}
+
+/// Planned composition: sets the recommended generation size and how wide the photo is shown.
+enum ImageShape {
+  WIDE      // 16:9 establishing view / hero
+  LANDSCAPE // 3:2 standard editorial
+  PORTRAIT  // 4:5 architecture and details
+  SQUARE    // 1:1 gallery details
+}
+
+/// One photograph of an article. A row without a url is a planned photo: its brief says what to shoot or generate.
+model ArticleImage {
+  id        String           @id @default(cuid())
+  articleId String
+  article   Article          @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  role      ArticleImageRole @default(INLINE)
+  position  Int              @default(0)
+  /// Heading anchor id the photo belongs to (e.g. "getting-there-by-train"); null = after the introduction.
+  sectionId String?
+  /// Short subject, also the SEO file name (e.g. "pompeii-forum-temple-of-jupiter").
+  subject   String
+  shape     ImageShape       @default(LANDSCAPE)
+  /// Photo brief / image-generation prompt.
+  brief     String?
+  url       String?
+  width     Int?
+  height    Int?
+  alt       String           @default("")
+  caption   String?
+  credit    String?
+  source    ImageSource      @default(PHOTO)
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
+
+  @@index([articleId, position])
 }
 
 model Media {

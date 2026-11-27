@@ -50,6 +50,12 @@ export const articleInclude = {
   author: true,
   tags: { select: { id: true, name: true, slug: true } },
   relatedTo: { orderBy: { sortOrder: "asc" }, select: { related: { select: { ...cardSelect, status: true } } } },
+  // Photos that have a file (planned photos without one are admin-only).
+  images: {
+    where: { url: { not: null } },
+    orderBy: [{ position: "asc" }, { createdAt: "asc" }],
+    select: { id: true, role: true, sectionId: true, shape: true, url: true, width: true, height: true, alt: true, caption: true, credit: true, source: true },
+  },
 } satisfies Prisma.ArticleInclude;
 
 export const getArticleByPath = cache((path: string) => db.article.findFirst({ where: { ...visibleWhere(), path }, include: articleInclude }));

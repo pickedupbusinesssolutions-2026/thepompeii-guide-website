@@ -49,7 +49,7 @@ export function BookingBar({ product: p }: { product: TicketCardData }) {
             <p className="truncate text-[0.8rem] font-semibold text-ink sm:text-[0.95rem]">{p.title}</p>
             <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
               <Price p={p} size="sm" className="[&>span:nth-child(2)]:!text-lg" />
-              <PartnerLine p={p} className="hidden md:inline-flex" />
+              <span className="hidden md:inline"><PartnerLine p={p} /></span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">

@@ -1,6 +1,7 @@
 import "server-only";
 import { getAffiliateMap, getPopular, getPrevNext, getRelated, type FullArticle } from "@/lib/content/queries";
 import { renderArticleHtml, splitProductBlocks } from "@/lib/content/render";
+import { injectPhotos, photoCredit } from "@/lib/content/photos";
 import { getProductForArticle, getProductsForBlocks, getPublishedProducts, type TicketCardData } from "@/lib/tickets/queries";
 import type { ArticleViewProps } from "@/components/article/ArticleView";
 import type { Crumb } from "@/components/navigation/Breadcrumbs";
@@ -24,7 +25,10 @@ export function articleCrumbs(a: Pick<FullArticle, "title" | "path" | "rootLevel
 /** Everything ArticleView needs, from one loaded article. Shared by the public page and the admin preview. */
 export async function buildArticleProps(a: FullArticle, opts: { preview?: boolean } = {}): Promise<ArticleViewProps> {
   const affiliates = await getAffiliateMap();
-  const { html, toc } = renderArticleHtml(a.content, affiliates);
+  const { html: rendered, toc } = renderArticleHtml(a.content, affiliates);
+  const photos = a.images.filter((i): i is typeof i & { url: string } => !!i.url);
+  const html = injectPhotos(rendered, photos);
+  const featuredPhoto = photos.find((i) => i.role === "FEATURED" && i.url === a.featuredImageUrl);
   const raw = splitProductBlocks(html);
   const wanted = [...new Set(raw.flatMap((s) => (s.kind === "products" ? s.slugs : [])))];
   const [related, { prev, next }, popular, blockProducts, ownProduct, published] = await Promise.all([
@@ -74,7 +78,14 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     publishedAt: a.publishedAt,
     updatedAt: a.contentUpdatedAt,
     image: a.featuredImageUrl
-      ? { url: a.featuredImageUrl, alt: a.featuredImageAlt || "", caption: a.featuredImageCaption, width: a.featuredImageWidth, height: a.featuredImageHeight }
+      ? {
+          url: a.featuredImageUrl,
+          alt: a.featuredImageAlt || "",
+          caption: a.featuredImageCaption,
+          credit: featuredPhoto ? photoCredit(featuredPhoto) : null,
+          width: a.featuredImageWidth,
+          height: a.featuredImageHeight,
+        }
       : null,
     facts: readFacts(a.quickFacts),
     faqs: readFaqs(a.faqs),

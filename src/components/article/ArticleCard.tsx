@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { Photo } from "@/components/ui/Photo";
 import Link from "next/link";
 import type { ArticleCardData } from "@/lib/content/queries";
 import { cn, formatDate, toHref } from "@/lib/utils";
@@ -23,7 +23,7 @@ export function ArticleCard({ article, variant = "default", headingLevel = "h3",
       <article className="group relative flex gap-4">
         <div className="relative aspect-[4/3] w-28 shrink-0 overflow-hidden rounded-[2px] sm:w-32">
           {img ? (
-            <Image src={img} alt={article.featuredImageAlt || ""} fill sizes="128px" className="object-cover" />
+            <Photo src={img} alt={article.featuredImageAlt || ""} fill sizes="128px" className="object-cover" />
           ) : (
             <Cover category={article.category.slug} label={catLabel} size="sm" className="h-full w-full" />
           )}
@@ -44,7 +44,7 @@ export function ArticleCard({ article, variant = "default", headingLevel = "h3",
     <article className={cn("group relative flex h-full flex-col", variant === "lead" && "md:col-span-2")}>
       <div className={cn("relative overflow-hidden rounded-[2px] bg-parchment", variant === "lead" ? "aspect-[16/9]" : "aspect-[3/2]")}>
         {img ? (
-          <Image
+          <Photo
             src={img}
             alt={article.featuredImageAlt || ""}
             fill

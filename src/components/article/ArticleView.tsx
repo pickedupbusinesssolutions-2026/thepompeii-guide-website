@@ -1,4 +1,6 @@
 import Image from "next/image";
+import { Photo } from "@/components/ui/Photo";
+import { PHOTO_SIZES } from "@/lib/images/variants";
 import Link from "next/link";
 import type { ArticleCardData } from "@/lib/content/queries";
 import type { ProductBlockVariant, TocItem } from "@/lib/content/render";
@@ -41,7 +43,7 @@ export type ArticleViewProps = {
   author: { name: string; slug: string; role: string | null; bio: string | null; photoUrl: string | null } | null;
   publishedAt: Date | null;
   updatedAt: Date | null;
-  image: { url: string; alt: string; caption: string | null; width: number | null; height: number | null } | null;
+  image: { url: string; alt: string; caption: string | null; credit: string | null; width: number | null; height: number | null } | null;
   facts: Fact[];
   faqs: FaqItem[];
   sources: SourceItem[];
@@ -136,16 +138,21 @@ export function ArticleView(p: ArticleViewProps) {
             <figure className="mt-7">
               {p.image ? (
                 <>
-                  <Image
+                  <Photo
                     src={p.image.url}
                     alt={p.image.alt}
-                    width={p.image.width || 1600}
-                    height={p.image.height || 900}
+                    width={p.image.width}
+                    height={p.image.height}
                     priority
-                    sizes="(min-width: 1280px) 832px, (min-width: 1024px) 60vw, 100vw"
-                    className="aspect-[16/9] w-full rounded-[6px] bg-parchment object-cover"
+                    sizes={PHOTO_SIZES.hero}
+                    className="aspect-[16/9] h-auto w-full rounded-[6px] bg-parchment object-cover"
                   />
-                  {p.image.caption && <figcaption className="mt-2 text-sm text-ink-muted">{p.image.caption}</figcaption>}
+                  {(p.image.caption || p.image.credit) && (
+                    <figcaption className="mt-2 flex flex-wrap justify-between gap-x-4 text-sm text-ink-muted">
+                      {p.image.caption && <span>{p.image.caption}</span>}
+                      {p.image.credit && <span className="text-[0.75rem] text-ink-muted/80">{p.image.credit}</span>}
+                    </figcaption>
+                  )}
                 </>
               ) : (
                 <div className="aspect-[16/7] w-full overflow-hidden rounded-[6px] bg-parchment">
