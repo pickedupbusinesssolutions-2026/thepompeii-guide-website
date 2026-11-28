@@ -78,6 +78,10 @@ export function articleSchema(a: {
   updatedAt: Date | null;
   authorName: string;
   authorHref?: string | null;
+  /** A named writer (Person) rather than the editorial team (Organization). */
+  authorIsPerson?: boolean;
+  authorImage?: string | null;
+  authorSameAs?: string[];
   section: string;
   keywords?: string[];
   schemaType: "ARTICLE" | "BLOG_POSTING" | "TOURIST_ATTRACTION";
@@ -95,9 +99,13 @@ export function articleSchema(a: {
     image: [absoluteUrl(a.image)],
     datePublished: a.publishedAt?.toISOString(),
     dateModified: (a.updatedAt ?? a.publishedAt)?.toISOString(),
-    author: a.authorHref
-      ? { "@type": "Organization", name: a.authorName, url: absoluteUrl(a.authorHref) }
-      : { "@type": "Organization", name: a.authorName },
+    author: {
+      "@type": a.authorIsPerson ? "Person" : "Organization",
+      name: a.authorName,
+      ...(a.authorHref && { url: absoluteUrl(a.authorHref) }),
+      ...(a.authorIsPerson && a.authorImage && { image: a.authorImage }),
+      ...(a.authorIsPerson && a.authorSameAs?.length && { sameAs: a.authorSameAs }),
+    },
     publisher: { "@id": ORG_ID },
     isPartOf: { "@id": SITE_ID },
     articleSection: a.section,

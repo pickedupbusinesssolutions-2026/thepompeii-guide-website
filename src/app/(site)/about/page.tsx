@@ -2,11 +2,15 @@ import Link from "next/link";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { StaticPage } from "@/components/layout/StaticPage";
 import { SITE } from "@/lib/site";
+import { db } from "@/lib/db";
+
+export const revalidate = 3600;
 
 const description = "What The Pompeii Guide is, who writes it, how we research our guides and how the site is funded.";
 export const metadata = buildMetadata({ title: "About The Pompeii Guide", description, path: "/about/" });
 
-export default function AboutPage() {
+export default async function AboutPage() {
+  const writer = await db.author.findFirst({ where: { isDefault: true }, select: { name: true, slug: true } });
   return (
     <StaticPage
       title="About The Pompeii Guide"
@@ -37,7 +41,8 @@ export default function AboutPage() {
 
       <h2>How we write and check our guides</h2>
       <p>
-        Every guide is written by <Link href="/authors/editorial-team/">The Pompeii Guide Editorial Team</Link>. We use official sources first — the park,
+        Our guides are researched and written by{" "}
+        <Link href={`/authors/${writer?.slug ?? "editorial-team"}/`}>{writer?.name ?? "The Pompeii Guide Editorial Team"}</Link>. We use official sources first — the park,
         the Ministry of Culture, transport operators — and reputable published research for history and archaeology. Facts that change often are either
         linked to their official source or clearly flagged with a “check before you go” note, and each guide shows when it was last updated.
       </p>

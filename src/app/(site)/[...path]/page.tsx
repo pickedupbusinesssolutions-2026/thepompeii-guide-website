@@ -163,6 +163,12 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             updatedAt: a.contentUpdatedAt,
             authorName: a.author?.name || SITE.editorialTeam,
             authorHref: a.author ? `/authors/${a.author.slug}/` : null,
+            authorIsPerson: !!a.author && a.author.slug !== "editorial-team",
+            authorImage: a.author?.photoUrl,
+            authorSameAs: [
+              ...((Array.isArray(a.author?.socials) ? a.author.socials : []) as { url?: string }[]).map((s) => s.url),
+              a.author?.website,
+            ].filter((u): u is string => !!u),
             section: a.category.name,
             keywords: [a.focusKeyword, ...(a.secondaryKeywords?.split(",") ?? [])].map((k) => k?.trim()).filter((k): k is string => !!k),
             schemaType: a.schemaType,

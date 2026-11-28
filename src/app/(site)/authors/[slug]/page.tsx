@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
+import { AuthorPhoto } from "@/components/ui/AuthorPhoto";
 import { notFound } from "next/navigation";
 import { db } from "@/lib/db";
 import { cardSelect, visibleWhere } from "@/lib/content/queries";
@@ -36,7 +36,7 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
       <Breadcrumbs items={crumbs} />
       <header className="mt-10 flex max-w-3xl flex-col gap-6 sm:flex-row sm:items-start">
         {author.photoUrl ? (
-          <Image src={author.photoUrl} alt={author.name} width={112} height={112} className="h-28 w-28 rounded-full object-cover" />
+          <AuthorPhoto src={author.photoUrl} size={112} alt={author.name} className="h-28 w-28 rounded-full object-cover" />
         ) : (
           <LogoMark className="h-24 w-24 text-pompeian" />
         )}

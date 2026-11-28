@@ -33,20 +33,44 @@ async function seedCategories() {
 }
 
 async function seedAuthor() {
-  const existing = await prisma.author.findFirst({ where: { isDefault: true } });
-  if (existing) return existing;
-  return prisma.author.upsert({
+  const team = await prisma.author.upsert({
     where: { slug: "editorial-team" },
     update: {},
     create: {
       name: "The Pompeii Guide Editorial Team",
       slug: "editorial-team",
       role: "Editorial team",
-      isDefault: true,
+      isDefault: !(await prisma.author.findFirst({ where: { isDefault: true } })),
       bio: "We research and write practical guides to visiting Pompeii and the Bay of Naples, checking details against official sources such as the Pompeii Archaeological Park and the transport operators. Information that changes often — prices, hours and timetables — is flagged for you to confirm before you travel.",
     },
   });
+
+  // The site's writer (profile: gravatar.com/observant825cd415ee). Added once: becomes the default author and takes over
+  // every article still credited to the editorial team. Later changes made in Admin → Authors are never overwritten.
+  if (!(await prisma.author.findUnique({ where: { slug: WRITER.slug } }))) {
+    await prisma.$transaction(async (tx) => {
+      const writer = await tx.author.create({ data: { ...WRITER, isDefault: false } });
+      await tx.author.updateMany({ where: { isDefault: true }, data: { isDefault: false } });
+      await tx.author.update({ where: { id: writer.id }, data: { isDefault: true } });
+      const moved = await tx.article.updateMany({ where: { authorId: team.id }, data: { authorId: writer.id } });
+      console.log(`• Author ${writer.name} added as default writer; ${moved.count} articles credited`);
+    });
+  }
+  return (await prisma.author.findFirst({ where: { isDefault: true } })) ?? team;
 }
+
+const WRITER = {
+  name: "Sivabharathi",
+  slug: "sivabharathi",
+  role: "Writer & storyteller",
+  bio: "Sivabharathi is a professional writer and storyteller from Puducherry with a love of travel and music. Discovering new places — their local art, history and traditions — and uncovering the stories hidden in every journey is what drives Sivabharathi’s writing, turning the small things found along the way into stories worth sharing.",
+  photoUrl: "https://0.gravatar.com/avatar/701f736fd3f86ef05eb2dee569458d85cd5693ff0a12f32a4e146030958193e5?s=256",
+  website: "https://gravatar.com/observant825cd415ee",
+  socials: [
+    { label: "Instagram", url: "https://www.instagram.com/mrbharathi_/" },
+    { label: "LinkedIn", url: "https://www.linkedin.com/in/siva-bharathi-12866121a/" },
+  ],
+};
 
 async function seedAffiliateLinks() {
   for (const l of AFFILIATE_LINKS) {

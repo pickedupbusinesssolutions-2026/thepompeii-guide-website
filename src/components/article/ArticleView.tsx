@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AuthorPhoto } from "@/components/ui/AuthorPhoto";
 import { Photo } from "@/components/ui/Photo";
 import { PHOTO_SIZES } from "@/lib/images/variants";
 import Link from "next/link";
@@ -117,7 +117,7 @@ export function ArticleView(p: ArticleViewProps) {
                 {p.author && (
                   <span className="inline-flex items-center gap-2.5">
                     {p.author.photoUrl ? (
-                      <Image src={p.author.photoUrl} alt="" width={36} height={36} className="h-9 w-9 rounded-full object-cover" />
+                      <AuthorPhoto src={p.author.photoUrl} size={36} className="h-9 w-9 rounded-full object-cover" />
                     ) : (
                       <span className="grid h-9 w-9 place-items-center rounded-full bg-pompeian-soft" aria-hidden="true">
                         <LogoMark className="h-5 w-5 text-pompeian" />

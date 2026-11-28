@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { AuthorPhoto } from "@/components/ui/AuthorPhoto";
 import Link from "next/link";
 import { LogoMark } from "@/components/layout/Logo";
 
@@ -9,7 +9,7 @@ export function AuthorBox({ author }: { author: AuthorLike }) {
     <section aria-label="About the author" className="mt-14 rounded-[6px] border border-line border-l-4 border-l-pompeian bg-paper p-5 sm:p-7">
       <div className="flex items-center gap-4">
         {author.photoUrl ? (
-          <Image src={author.photoUrl} alt="" width={64} height={64} className="h-16 w-16 shrink-0 rounded-full object-cover" />
+          <AuthorPhoto src={author.photoUrl} size={64} className="h-16 w-16 shrink-0 rounded-full object-cover" />
         ) : (
           <span className="grid h-16 w-16 shrink-0 place-items-center rounded-full bg-pompeian-soft">
             <LogoMark className="h-9 w-9 text-pompeian" />
