@@ -1,10 +1,12 @@
 /**
- * Converts the owner's Google Docs ticket & tour articles (exported as HTML) into seed articles.
+ * Converts the owner's Google Docs articles (exported as HTML) into seed articles.
+ * Drive folders: "Ticket articles" → tickets/, "Plan your visit articles" → plan/, "What to see articles" → see/.
  *
  *   1. In Google Drive, export each doc as HTML:
- *      https://docs.google.com/document/d/<DOC_ID>/export?format=html  → save as <file-key>.html
- *   2. npx tsx scripts/import-drive-docs.ts <folder-with-html-exports>
- *   3. Review the diff of prisma/content/drive-articles.json, then deploy (the seed creates missing articles).
+ *      https://docs.google.com/document/d/<DOC_ID>/export?format=html  → save as <folder>/<file-key>.html
+ *   2. npx tsx scripts/import-drive-docs.ts <folder-containing-tickets-plan-see>
+ *   3. Review the diff of prisma/content/drive-articles.json, then deploy. The seed creates missing articles and
+ *      refreshes Drive articles nobody has edited in the admin (see `replaces` in the JSON).
  *
  * What it does, so the site keeps one consistent structure:
  *   - "SEO Title / Meta Description / URL" lines → seoTitle / seoDescription (and the target URL map)
@@ -16,14 +18,58 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { parseDocument } from "htmlparser2";
 import type { ChildNode, Element } from "domhandler";
 import { TICKET_PRODUCTS } from "../prisma/content/ticket-products";
 
-type Target = { category: "pompeii-tickets" | "pompeii-tours"; slug: string; date: string; featured?: boolean };
+import { PLAN } from "../prisma/content/plan";
+import { SIGHTS } from "../prisma/content/sights";
+import { TRAVEL } from "../prisma/content/travel";
+import { BEYOND } from "../prisma/content/beyond";
+import { TICKETS_TOURS } from "../prisma/content/tickets-tours";
+import { CATEGORIES } from "../prisma/content/categories";
+
+type Category = "pompeii-tickets" | "pompeii-tours" | "plan-your-visit" | "what-to-see";
+type Target = { category: Category; slug: string; date: string; featured?: boolean };
+
+/** Drive folder (sub-folder of the export directory) for each category. */
+const FOLDER: Record<Category, string> = { "pompeii-tickets": "tickets", "pompeii-tours": "tickets", "plan-your-visit": "plan", "what-to-see": "see" };
 
 /** Export file name (without .html) → where the article lives on this site. */
 const DOCS: Record<string, Target> = {
+  // ── Plan your visit (Drive: "Plan your visit articles"); slug = the doc's own URL line
+  "opening-hours": { category: "plan-your-visit", slug: "opening-hours", date: "2026-11-28" },
+  "how-to-get-there": { category: "plan-your-visit", slug: "how-to-get-there", date: "2026-11-28" },
+  "best-time-to-visit": { category: "plan-your-visit", slug: "best-time-to-visit", date: "2026-11-28" },
+  "how-long-to-spend": { category: "plan-your-visit", slug: "how-long-to-spend", date: "2026-11-28" },
+  accessibility: { category: "plan-your-visit", slug: "accessibility", date: "2026-11-28" },
+  entrances: { category: "plan-your-visit", slug: "entrances", date: "2026-11-28" },
+  "map-walking-route": { category: "plan-your-visit", slug: "map", date: "2026-11-28" },
+  "visitor-tips": { category: "plan-your-visit", slug: "visitor-tips", date: "2026-11-28" },
+  "visiting-with-kids": { category: "plan-your-visit", slug: "visiting-with-kids", date: "2026-11-28" },
+  "is-pompeii-worth-visiting": { category: "plan-your-visit", slug: "worth-visiting", date: "2026-11-28" },
+  "where-is-pompeii": { category: "plan-your-visit", slug: "where-is-pompeii", date: "2026-11-28" },
+  "naples-to-pompeii": { category: "plan-your-visit", slug: "naples-to-pompeii", date: "2026-11-28", featured: true },
+  "rome-to-pompeii": { category: "plan-your-visit", slug: "rome-to-pompeii", date: "2026-11-28" },
+  "sorrento-to-pompeii": { category: "plan-your-visit", slug: "sorrento-to-pompeii", date: "2026-11-28" },
+  "amalfi-positano-salerno": { category: "plan-your-visit", slug: "amalfi-coast-to-pompeii", date: "2026-11-28" },
+  "pompeii-or-herculaneum": { category: "plan-your-visit", slug: "pompeii-vs-herculaneum", date: "2026-11-28", featured: true },
+  "hotels-near-pompeii": { category: "plan-your-visit", slug: "hotels-nearby", date: "2026-11-28" },
+  "official-website": { category: "plan-your-visit", slug: "official-website", date: "2026-11-28" },
+  "pompeii-faqs": { category: "plan-your-visit", slug: "faqs", date: "2026-11-28" },
+  // ── What to see (Drive: "What to see articles")
+  forum: { category: "what-to-see", slug: "forum", date: "2026-11-28", featured: true },
+  "villa-of-the-mysteries": { category: "what-to-see", slug: "villa-of-the-mysteries", date: "2026-11-28" },
+  "pompeii-bodies": { category: "what-to-see", slug: "body-casts", date: "2026-11-28" },
+  "amphitheatre-theatres": { category: "what-to-see", slug: "amphitheatre", date: "2026-11-28" },
+  lupanar: { category: "what-to-see", slug: "lupanar-brothel", date: "2026-11-28" },
+  "frescoes-mosaics": { category: "what-to-see", slug: "frescoes-mosaics", date: "2026-11-28" },
+  graffiti: { category: "what-to-see", slug: "graffiti", date: "2026-11-28" },
+  "history-of-pompeii": { category: "what-to-see", slug: "history", date: "2026-11-28" },
+  "mount-vesuvius": { category: "what-to-see", slug: "mount-vesuvius", date: "2026-11-28" },
+  "pompeii-today": { category: "what-to-see", slug: "pompeii-today", date: "2026-11-28" },
+  // ── Tickets & tours (Drive: "Ticket articles"); the docs' URL lines point at /tours/…, mapped here
   "ticket-prices-2026": { category: "pompeii-tickets", slug: "ticket-prices", date: "2026-11-19", featured: true },
   "how-to-buy": { category: "pompeii-tickets", slug: "how-to-buy-tickets", date: "2026-11-19", featured: true },
   "skip-the-line": { category: "pompeii-tickets", slug: "skip-the-line", date: "2026-11-19" },
@@ -43,25 +89,47 @@ const DOCS: Record<string, Target> = {
   "tour-from-positano": { category: "pompeii-tours", slug: "pompeii-from-positano", date: "2026-11-21" },
 };
 
+/**
+ * Starter pages that a Drive article replaces (the seed archives them and 301-redirects old → new).
+ * Keep in sync with SUPERSEDED in prisma/seed.ts.
+ */
+const REPLACED_BY: Record<string, string> = {
+  "/pompeii-tickets/official-tickets/": "/pompeii-tickets/how-to-buy-tickets/",
+  "/pompeii-tickets/guided-tours/": "/pompeii-tours/guided-tour/",
+  "/pompeii-tours/guided-tours/": "/pompeii-tours/guided-tour/",
+  "/pompeii-tours/private-tours/": "/pompeii-tours/private-tour/",
+  "/pompeii-tours/family-tours/": "/pompeii-tours/private-family-tour/",
+  "/travel-guide/from-naples/": "/plan-your-visit/naples-to-pompeii/",
+  "/travel-guide/from-rome/": "/plan-your-visit/rome-to-pompeii/",
+  "/travel-guide/from-sorrento/": "/plan-your-visit/sorrento-to-pompeii/",
+  "/travel-guide/pompeii-travel-tips/": "/plan-your-visit/visitor-tips/",
+  "/travel-guide/pompeii-with-kids/": "/plan-your-visit/visiting-with-kids/",
+  "/pompeii-and-herculaneum/": "/plan-your-visit/pompeii-vs-herculaneum/",
+  "/pompeii-and-amalfi-coast/": "/plan-your-visit/amalfi-coast-to-pompeii/",
+  "/what-to-see/pompeii-forum/": "/what-to-see/forum/",
+  "/what-to-see/ancient-theatres/": "/what-to-see/amphitheatre/",
+  "/what-to-see/plaster-casts/": "/what-to-see/body-casts/",
+};
+
+/** Pages that exist on the site besides the Drive articles: starter articles that stay, and the category hubs. */
+const SITE_PAGES = new Set<string>([
+  ...[...PLAN, ...SIGHTS, ...TRAVEL, ...BEYOND, ...TICKETS_TOURS].map((a) => (a.rootLevel ? `/${a.slug}/` : `/${a.category}/${a.slug}/`)),
+  ...CATEGORIES.map((c) => `/${c.slug}/`),
+]);
+
 /** Paths the docs link to that live at a different URL on this site. Unlisted, non-existent paths are unlinked. */
 const LINK_ALIASES: Record<string, string | null> = {
-  "/plan-your-visit/accessibility/": "/plan-your-visit/accessibility/",
-  "/plan-your-visit/best-time-to-visit/": "/plan-your-visit/best-time-to-visit/",
-  "/plan-your-visit/how-long-to-spend/": "/plan-your-visit/how-long-to-spend/",
-  "/plan-your-visit/how-to-get-there/": "/plan-your-visit/how-to-get-there/",
-  "/plan-your-visit/opening-hours/": "/plan-your-visit/opening-hours/",
-  "/plan-your-visit/naples-to-pompeii/": "/travel-guide/from-naples/",
-  "/plan-your-visit/rome-to-pompeii/": "/travel-guide/from-rome/",
-  "/plan-your-visit/sorrento-to-pompeii/": "/travel-guide/from-sorrento/",
-  "/plan-your-visit/amalfi-coast-to-pompeii/": "/pompeii-and-amalfi-coast/",
-  "/plan-your-visit/visiting-with-kids/": "/travel-guide/pompeii-with-kids/",
-  "/plan-your-visit/visitor-tips/": "/travel-guide/pompeii-travel-tips/",
-  "/plan-your-visit/pompeii-vs-herculaneum/": "/pompeii-and-herculaneum/",
-  "/what-to-see/forum/": "/what-to-see/pompeii-forum/",
-  "/what-to-see/body-casts/": "/what-to-see/plaster-casts/",
-  "/what-to-see/villa-of-the-mysteries/": "/what-to-see/villa-of-the-mysteries/",
-  "/what-to-see/mount-vesuvius/": "/pompeii-and-vesuvius/",
+  "/what-to-see/plaster-casts/": "/what-to-see/body-casts/",
+  "/what-to-see/theatres/": "/what-to-see/amphitheatre/",
+  "/what-to-see/vesuvius/": "/what-to-see/mount-vesuvius/",
 };
+
+/** Where a link to `p` on our own domain should point, or undefined if there is no such page. */
+function sitePath(p: string, docUrlMap: Map<string, string>) {
+  const direct = docUrlMap.get(p) ?? LINK_ALIASES[p] ?? REPLACED_BY[p];
+  if (direct) return direct;
+  return SITE_PAGES.has(p) ? p : undefined;
+}
 
 const SITE_HOSTS = new Set(["thepompeii-guide.com", "www.thepompeii-guide.com"]);
 const productByTourId = new Map(TICKET_PRODUCTS.map((p) => [p.externalId, p.slug]));
@@ -126,7 +194,7 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
     }
     if (SITE_HOSTS.has(url.hostname)) {
       const p = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
-      const target = docUrlMap.get(p) ?? LINK_ALIASES[p];
+      const target = sitePath(p, docUrlMap);
       if (target) {
         linkTargets.push(target);
         return `<a href="${target}">${inner}</a>`;
@@ -231,7 +299,7 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
       if (/Top Tickets/i.test(raw)) {
         const ids = [...new Set([...b.children.map((c) => textOf(c))].join(" ").match(/-t(\d+)\//g) ?? [])];
         const html = b.children.map(inline).join("");
-        const slugs = [...new Set([...html.matchAll(/href="\/go\/([a-z0-9-]+)\/"/g)].map((m) => m[1]))];
+        const slugs = [...new Set([...html.matchAll(/href="\/go\/p\/([a-z0-9-]+)\/"/g)].map((m) => m[1]))];
         if (!slugs.length && ids.length) report.add(`${file}: Top Tickets without known products`);
         if (slugs.length) out.push(`<aside data-products="${slugs.join(",")}"></aside>`);
         skipUntilTable = false;
@@ -315,29 +383,54 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
   };
 }
 
+/** Same hash as the seed uses to recognise an unedited article (prisma/seed.ts). */
+const contentHash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
+
 function main() {
   const dir = process.argv[2];
-  if (!dir || !fs.existsSync(dir)) throw new Error("Usage: npx tsx scripts/import-drive-docs.ts <folder-with-html-exports>");
+  if (!dir || !fs.existsSync(dir)) throw new Error("Usage: npx tsx scripts/import-drive-docs.ts <folder-containing-tickets-plan-see>");
+  const order: Category[] = ["pompeii-tickets", "pompeii-tours", "plan-your-visit", "what-to-see"];
+  const entries = Object.entries(DOCS).sort(([, a], [, b]) => order.indexOf(a.category) - order.indexOf(b.category));
+  const fileOf = (key: string, t: Target) => path.join(dir, FOLDER[t.category], `${key}.html`);
 
-  // First pass: each doc's own URL line (/tours/<slug>/) → its URL on this site.
+  // First pass: each doc's own URL line → its URL on this site.
   const docUrlMap = new Map<string, string>();
-  for (const [key, t] of Object.entries(DOCS)) {
-    const html = fs.readFileSync(path.join(dir, `${key}.html`), "utf8");
+  for (const [key, t] of entries) {
+    const html = fs.readFileSync(fileOf(key, t), "utf8");
     const m = /URL:[\s\S]*?thepompeii-guide\.com(\/[a-z0-9/-]+)/.exec(decodeEntities(html.replace(/<[^>]+>/g, " ")));
     if (!m) throw new Error(`${key}: no "URL:" line`);
-    docUrlMap.set(m[1].endsWith("/") ? m[1] : `${m[1]}/`, `/${t.category}/${t.slug}/`);
+    const own = m[1].endsWith("/") ? m[1] : `${m[1]}/`;
+    const ours = `/${t.category}/${t.slug}/`;
+    // Plan / What-to-see docs already name their URL on this site: it must match the mapping above.
+    if (FOLDER[t.category] !== "tickets" && own !== ours) throw new Error(`${key}: doc URL ${own} ≠ mapped ${ours}`);
+    docUrlMap.set(own, ours);
   }
 
+  // Previous output: an article nobody edited in the admin still holds one of these versions, so the seed may refresh it.
+  const outFile = path.join(__dirname, "..", "prisma", "content", "drive-articles.json");
+  const previous = new Map<string, { content: string; replaces?: string[] }>(
+    fs.existsSync(outFile) ? (JSON.parse(fs.readFileSync(outFile, "utf8")) as { category: string; slug: string; content: string; replaces?: string[] }[]).map((p) => [`${p.category}/${p.slug}`, p]) : [],
+  );
+
   const report = new Set<string>();
-  const articles = Object.entries(DOCS).map(([key, t]) => {
-    const html = fs.readFileSync(path.join(dir, `${key}.html`), "utf8");
+  const articles = entries.map(([key, t]) => {
+    const html = fs.readFileSync(fileOf(key, t), "utf8");
     const a = convertDoc(key, html, docUrlMap, report);
     const { docUrl: _docUrl, ...rest } = a;
     void _docUrl;
-    return { source: key, category: t.category, slug: t.slug, featured: !!t.featured, publishedAt: `${t.date}T09:00:00.000Z`, ...rest };
+    const prev = previous.get(`${t.category}/${t.slug}`);
+    const replaces = [...new Set([...(prev?.replaces ?? []), ...(prev && prev.content !== a.content ? [contentHash(prev.content)] : [])])];
+    return {
+      source: key,
+      category: t.category,
+      slug: t.slug,
+      featured: !!t.featured,
+      publishedAt: `${t.date}T09:00:00.000Z`,
+      ...rest,
+      ...(replaces.length ? { replaces } : {}),
+    };
   });
 
-  const outFile = path.join(__dirname, "..", "prisma", "content", "drive-articles.json");
   fs.writeFileSync(outFile, JSON.stringify(articles, null, 2) + "\n");
   console.log(`Wrote ${articles.length} articles → ${path.relative(process.cwd(), outFile)}`);
   for (const a of articles) {

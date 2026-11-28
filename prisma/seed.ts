@@ -2,6 +2,7 @@
  * Idempotent seed: safe to run on every deploy (the build runs it).
  * It only CREATES rows that are missing — it never overwrites content edited in /admin.
  */
+import { createHash } from "node:crypto";
 import { Prisma, PrismaClient } from "@prisma/client";
 import { hashPassword } from "../src/lib/auth/scrypt";
 import { CATEGORIES, AFFILIATE_LINKS } from "./content/categories";
@@ -183,6 +184,8 @@ type DriveArticle = {
   quickFacts?: { label: string; value: string }[];
   faqs?: { q: string; a: string }[];
   related: string[];
+  /** Earlier imported versions of `content`: an article still holding one of them was never edited, so it is refreshed. */
+  replaces?: string[];
 };
 const DRIVE: DriveArticle[] = DRIVE_ARTICLES;
 
@@ -203,29 +206,70 @@ const driveData = (d: DriveArticle) => ({
  * Each is archived and 301-redirected once — and only while it still has its original starter title,
  * so anything edited in the admin is left alone.
  */
-const SUPERSEDED: { from: string; to: string; starterTitle: string }[] = [
-  { from: "pompeii-tickets/official-tickets", to: "pompeii-tickets/how-to-buy-tickets", starterTitle: "Official Pompeii Tickets: How to Buy Direct From the Park" },
-  { from: "pompeii-tickets/guided-tours", to: "pompeii-tours/guided-tour", starterTitle: "Pompeii Tickets With a Guided Tour: Are They Worth It?" },
-  { from: "pompeii-tours/guided-tours", to: "pompeii-tours/guided-tour", starterTitle: "Guided Tours of Pompeii: How to Choose a Good One" },
-  { from: "pompeii-tours/private-tours", to: "pompeii-tours/private-tour", starterTitle: "Private Tours of Pompeii: When a Personal Guide Makes Sense" },
-  { from: "pompeii-tours/family-tours", to: "pompeii-tours/private-family-tour", starterTitle: "Family Tours of Pompeii: Keeping Children Engaged" },
-];
-/** Same URL, rewritten from the Drive article (only if it is still the starter version). */
-const REWRITTEN_IN_PLACE: Record<string, string> = {
-  "pompeii-tickets/skip-the-line": "Skip-the-Line Pompeii Tickets: What They Really Skip",
+const STARTER_TITLE = new Map<string, string>([
+  // Starters already removed from the content files (replaced by the ticket Drive articles).
+  ["pompeii-tickets/official-tickets", "Official Pompeii Tickets: How to Buy Direct From the Park"],
+  ["pompeii-tickets/guided-tours", "Pompeii Tickets With a Guided Tour: Are They Worth It?"],
+  ["pompeii-tours/guided-tours", "Guided Tours of Pompeii: How to Choose a Good One"],
+  ["pompeii-tours/private-tours", "Private Tours of Pompeii: When a Personal Guide Makes Sense"],
+  ["pompeii-tours/family-tours", "Family Tours of Pompeii: Keeping Children Engaged"],
+  ["pompeii-tickets/skip-the-line", "Skip-the-Line Pompeii Tickets: What They Really Skip"],
+  ...[...TICKETS_TOURS, ...PLAN, ...SIGHTS, ...TRAVEL, ...BEYOND].map((a): [string, string] => [a.rootLevel ? a.slug : `${a.category}/${a.slug}`, a.title]),
+]);
+const starterTitle = (path: string) => {
+  const t = STARTER_TITLE.get(path);
+  if (!t) throw new Error(`No starter article at ${path}`);
+  return t;
 };
+/** Starter path → the Drive article that replaces it. Keep in sync with REPLACED_BY in scripts/import-drive-docs.ts. */
+const SUPERSEDED: { from: string; to: string; starterTitle: string }[] = (
+  [
+    ["pompeii-tickets/official-tickets", "pompeii-tickets/how-to-buy-tickets"],
+    ["pompeii-tickets/guided-tours", "pompeii-tours/guided-tour"],
+    ["pompeii-tours/guided-tours", "pompeii-tours/guided-tour"],
+    ["pompeii-tours/private-tours", "pompeii-tours/private-tour"],
+    ["pompeii-tours/family-tours", "pompeii-tours/private-family-tour"],
+    // Plan your visit & What to see Drive articles (November 2026)
+    ["travel-guide/from-naples", "plan-your-visit/naples-to-pompeii"],
+    ["travel-guide/from-rome", "plan-your-visit/rome-to-pompeii"],
+    ["travel-guide/from-sorrento", "plan-your-visit/sorrento-to-pompeii"],
+    ["travel-guide/pompeii-travel-tips", "plan-your-visit/visitor-tips"],
+    ["travel-guide/pompeii-with-kids", "plan-your-visit/visiting-with-kids"],
+    ["pompeii-and-herculaneum", "plan-your-visit/pompeii-vs-herculaneum"],
+    ["pompeii-and-amalfi-coast", "plan-your-visit/amalfi-coast-to-pompeii"],
+    ["what-to-see/pompeii-forum", "what-to-see/forum"],
+    ["what-to-see/ancient-theatres", "what-to-see/amphitheatre"],
+    ["what-to-see/plaster-casts", "what-to-see/body-casts"],
+  ] as const
+).map(([from, to]) => ({ from, to, starterTitle: starterTitle(from) }));
+/** Same URL, rewritten from the Drive article (only while it is still the starter version). */
+const REWRITTEN_IN_PLACE: Record<string, string> = Object.fromEntries(
+  [
+    "pompeii-tickets/skip-the-line",
+    "plan-your-visit/opening-hours",
+    "plan-your-visit/how-to-get-there",
+    "plan-your-visit/best-time-to-visit",
+    "plan-your-visit/how-long-to-spend",
+    "plan-your-visit/accessibility",
+    "what-to-see/villa-of-the-mysteries",
+  ].map((p) => [p, starterTitle(p)]),
+);
+
+/** Fingerprint of an article body, as written by scripts/import-drive-docs.ts into `replaces`. */
+const contentHash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
 async function seedDriveArticles(authorId: string) {
   const cats = new Map((await prisma.category.findMany({ select: { id: true, slug: true } })).map((c) => [c.slug, c.id]));
   const touched: { id: string; related: string[] }[] = [];
   let created = 0;
   let rewritten = 0;
+  let refreshed = 0;
 
   for (const d of DRIVE) {
     const path = `${d.category}/${d.slug}`;
     const categoryId = cats.get(d.category);
     if (!categoryId) throw new Error(`Unknown category "${d.category}" for ${path}`);
-    const existing = await prisma.article.findUnique({ where: { path }, select: { id: true, title: true } });
+    const existing = await prisma.article.findUnique({ where: { path }, select: { id: true, title: true, content: true } });
     if (existing) {
       if (REWRITTEN_IN_PLACE[path] && existing.title === REWRITTEN_IN_PLACE[path]) {
         await prisma.article.update({
@@ -235,6 +279,12 @@ async function seedDriveArticles(authorId: string) {
         await prisma.relatedArticle.deleteMany({ where: { articleId: existing.id } });
         touched.push({ id: existing.id, related: d.related });
         rewritten++;
+      } else if (existing.title === d.title && existing.content !== d.content && d.replaces?.includes(contentHash(existing.content))) {
+        // An earlier import that nobody has edited since: bring it up to date (new links, restored ticket boxes).
+        await prisma.article.update({ where: { id: existing.id }, data: driveData(d) });
+        await prisma.relatedArticle.deleteMany({ where: { articleId: existing.id } });
+        touched.push({ id: existing.id, related: d.related });
+        refreshed++;
       }
       continue;
     }
@@ -284,7 +334,7 @@ async function seedDriveArticles(authorId: string) {
     });
     retired++;
   }
-  console.log(`• Drive articles: ${created} created, ${rewritten} rewritten, ${retired} starter pages redirected`);
+  console.log(`• Drive articles: ${created} created, ${rewritten} rewritten, ${refreshed} refreshed, ${retired} starter pages redirected`);
 }
 
 async function main() {
