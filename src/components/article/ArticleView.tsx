@@ -1,4 +1,3 @@
-import { AuthorPhoto } from "@/components/ui/AuthorPhoto";
 import { Photo } from "@/components/ui/Photo";
 import { PHOTO_SIZES } from "@/lib/images/variants";
 import Link from "next/link";
@@ -7,7 +6,6 @@ import type { ProductBlockVariant, TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { readingMinutes, toHref } from "@/lib/utils";
 import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
-import { LogoMark } from "@/components/layout/Logo";
 import { QuickFacts, type Fact } from "@/components/article/QuickFacts";
 import { InThisGuide } from "@/components/article/InThisGuide";
 import { FAQ, type FaqItem } from "@/components/article/FAQ";
@@ -77,11 +75,20 @@ export function ArticleView(p: ArticleViewProps) {
   const catLabel = p.category.navLabel || p.category.name;
   const minutes = readingMinutes(p.html);
   const picks = pickProducts(p, 5);
-  // Products appear once, in "Our top picks" near the top: card blocks inside the body are not repeated
-  // (comparison tables stay). Neighbouring text segments are merged back together.
-  const body: ArticleViewProps["segments"] = [];
+  // Products appear once, in "Our top picks". It goes where the article places its first product list
+  // (the "Top Tickets" box in the owner's docs); articles without one show it above the body.
+  // Other product cards in the body are not repeated (comparison tables stay); neighbouring text is merged back.
+  type BodyPart = ArticleViewProps["segments"][number] | { kind: "picks" };
+  const body: BodyPart[] = [];
+  let picksPlaced = false;
   for (const s of p.segments) {
-    if (s.kind === "products" && s.variant !== "table") continue;
+    if (s.kind === "products" && s.variant !== "table") {
+      if (!picksPlaced && s.variant === "grid" && picks.length) {
+        body.push({ kind: "picks" });
+        picksPlaced = true;
+      }
+      continue;
+    }
     const last = body[body.length - 1];
     if (s.kind === "html" && last?.kind === "html") body[body.length - 1] = { kind: "html", html: last.html + s.html };
     else body.push(s);
@@ -114,21 +121,7 @@ export function ArticleView(p: ArticleViewProps) {
               <h1 className="mt-3 text-[2.15rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.9rem] lg:text-[3.1rem]">{p.title}</h1>
               <p className="mt-4 text-[1.12rem] leading-relaxed text-ink-soft sm:text-[1.2rem]">{p.excerpt}</p>
               <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3 text-sm text-ink-muted">
-                {p.author && (
-                  <span className="inline-flex items-center gap-2.5">
-                    {p.author.photoUrl ? (
-                      <AuthorPhoto src={p.author.photoUrl} size={36} className="h-9 w-9 rounded-full object-cover" />
-                    ) : (
-                      <span className="grid h-9 w-9 place-items-center rounded-full bg-pompeian-soft" aria-hidden="true">
-                        <LogoMark className="h-5 w-5 text-pompeian" />
-                      </span>
-                    )}
-                    <span>
-                      By <Link href={`/authors/${p.author.slug}/`} className="font-semibold text-ink hover:text-pompeian hover:underline">{p.author.name}</Link>
-                    </span>
-                  </span>
-                )}
-                <span aria-hidden="true" className="hidden sm:inline">·</span>
+                {/* The writer is introduced in the author box at the end of the article. */}
                 <LastUpdated published={p.publishedAt} updated={p.updatedAt} />
                 <span aria-hidden="true">·</span>
                 <span>{minutes} min read</span>
@@ -181,12 +174,14 @@ export function ArticleView(p: ArticleViewProps) {
 
             {showContents && <InThisGuide items={p.toc} hasFaq={p.faqs.length > 0} className="mt-6" />}
 
-            {picks.length > 0 && <TopPicks products={picks} currentPath={p.path} className="mt-6" />}
+            {picks.length > 0 && !picksPlaced && <TopPicks products={picks} currentPath={p.path} className="mt-6" />}
 
             <div className="mt-10">
               {body.map((s, i) =>
                 s.kind === "html" ? (
                   <div key={i} className="article-body" dangerouslySetInnerHTML={{ __html: s.html }} />
+                ) : s.kind === "picks" ? (
+                  <TopPicks key={i} products={picks} currentPath={p.path} className="my-8" />
                 ) : (
                   <ProductBlock key={i} products={s.products} variant={s.variant} currentPath={p.path} />
                 ),

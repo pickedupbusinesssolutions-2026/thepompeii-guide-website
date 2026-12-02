@@ -77,7 +77,7 @@ export function CategoryView({
 
         <section aria-labelledby="guides-list">
           <h2 id="guides-list" className="border-b border-line pb-4 text-2xl font-semibold sm:text-3xl">
-            {page === 1 ? `All ${category.name.toLowerCase()} guides` : `More ${category.name.toLowerCase()} guides`}
+            {page === 1 ? `Every guide in ${category.name}` : `More guides in ${category.name}`}
             <span className="ml-2 align-middle font-sans text-sm font-semibold text-ink-muted">({total})</span>
           </h2>
           {items.length ? (

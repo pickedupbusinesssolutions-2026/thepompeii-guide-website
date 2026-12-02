@@ -13,7 +13,11 @@ export const SITE = {
   officialParkUrl: "https://pompeiisites.org/en/",
 } as const;
 
-export type NavChild = { label: string; href: string; description?: string };
+/** `bookHref`: header menus link straight to this partner booking page (the article's "Check availability" link) instead of `href`. */
+export type NavChild = { label: string; href: string; description?: string; bookHref?: string };
+
+/** Where every ticket guide's "Check availability" button leads (see the booking bar on those articles). */
+const ENTRY_TICKET_BOOKING = "/go/p/entry-ticket-audio-guide/";
 export type NavItem = { label: string; href: string; children?: NavChild[] };
 
 export const MAIN_NAV: NavItem[] = [
@@ -21,11 +25,11 @@ export const MAIN_NAV: NavItem[] = [
     label: "Tickets",
     href: "/pompeii-tickets/",
     children: [
-      { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", description: "Express and Plus tickets, 2026 prices" },
-      { label: "How to buy tickets", href: "/pompeii-tickets/how-to-buy-tickets/", description: "Official site, ticket offices and booking ahead" },
-      { label: "Skip-the-line tickets", href: "/pompeii-tickets/skip-the-line/", description: "What booking ahead really skips" },
-      { label: "Entry ticket with audio guide", href: "/pompeii-tickets/entry-ticket-audio-guide/", description: "Explore at your own pace" },
-      { label: "Free entry & discounts", href: "/pompeii-tickets/free-entry-discounts/", description: "Free Sundays, under-18s and reduced rates" },
+      { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", bookHref: ENTRY_TICKET_BOOKING, description: "Express and Plus tickets, 2026 prices" },
+      { label: "How to buy tickets", href: "/pompeii-tickets/how-to-buy-tickets/", bookHref: ENTRY_TICKET_BOOKING, description: "Official site, ticket offices and booking ahead" },
+      { label: "Skip-the-line tickets", href: "/pompeii-tickets/skip-the-line/", bookHref: ENTRY_TICKET_BOOKING, description: "What booking ahead really skips" },
+      { label: "Entry ticket with audio guide", href: "/pompeii-tickets/entry-ticket-audio-guide/", bookHref: ENTRY_TICKET_BOOKING, description: "Explore at your own pace" },
+      { label: "Free entry & discounts", href: "/pompeii-tickets/free-entry-discounts/", bookHref: ENTRY_TICKET_BOOKING, description: "Free Sundays, under-18s and reduced rates" },
       { label: "Compare tickets & tours", href: "/tickets-and-tours/", description: "Every option side by side" },
     ],
   },
@@ -35,10 +39,16 @@ export const MAIN_NAV: NavItem[] = [
     children: [
       { label: "Best Pompeii tours", href: "/pompeii-tours/best-pompeii-tours/", description: "Our pick of every tour type" },
       { label: "Guided tour", href: "/pompeii-tours/guided-tour/", description: "Two hours with an archaeologist" },
-      { label: "Private tours", href: "/pompeii-tours/private-tour/", description: "A guide for your group only" },
+      { label: "Small group tour", href: "/pompeii-tours/small-group-tour/", description: "A guide with a smaller group" },
+      { label: "Private tour", href: "/pompeii-tours/private-tour/", description: "A guide for your group only" },
+      { label: "Private family tour", href: "/pompeii-tours/private-family-tour/", description: "Paced for children" },
+      { label: "Pompeii & Villa of the Mysteries", href: "/pompeii-tours/pompeii-and-villa-of-mysteries-tour/", description: "The ruins and the famous villa" },
       { label: "Pompeii & Herculaneum", href: "/pompeii-tours/pompeii-herculaneum-tour/", description: "Both sites in one day" },
-      { label: "Day trips from Naples", href: "/pompeii-tours/pompeii-from-naples/", description: "Pompeii and Vesuvius with transport" },
-      { label: "Day trips from Rome", href: "/pompeii-tours/pompeii-from-rome/", description: "A full day by coach" },
+      { label: "From Naples with Vesuvius", href: "/pompeii-tours/pompeii-from-naples/", description: "Pompeii and the crater, with transport" },
+      { label: "From Sorrento with Vesuvius", href: "/pompeii-tours/pompeii-from-sorrento/", description: "Pompeii and the crater, with transport" },
+      { label: "Day trip from Rome", href: "/pompeii-tours/pompeii-from-rome/", description: "A full day by coach" },
+      { label: "From the Amalfi Coast", href: "/pompeii-tours/pompeii-from-amalfi-coast/", description: "Pick-up along the coast" },
+      { label: "From Positano", href: "/pompeii-tours/pompeii-from-positano/", description: "Pick-up in Positano" },
     ],
   },
   {
@@ -112,7 +122,7 @@ export const RESERVED_SLUGS = new Set([
   "sitemap.xml", "robots.txt", "rss.xml", "favicon.ico", "_next",
 ]);
 
-export const PAGE_SIZE = 12;
+export const PAGE_SIZE = 24;
 
 /** Contextual CTA shown on each category hub (AffiliateLink keys; hidden if the link is missing/inactive). */
 export const CATEGORY_CTA: Record<string, { key: string; title: string; text: string; label: string }> = {

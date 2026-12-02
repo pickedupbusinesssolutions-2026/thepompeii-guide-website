@@ -62,10 +62,17 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                       </Link>
                     </li>
                     {item.children?.map((c) => (
-                      <li key={c.href}>
-                        <Link href={c.href} aria-current={pathname === c.href ? "page" : undefined} className="flex min-h-11 items-center text-ink-soft aria-[current=page]:font-semibold aria-[current=page]:text-ink">
-                          {c.label}
-                        </Link>
+                      <li key={c.label}>
+                        {c.bookHref ? (
+                          <a href={c.bookHref} rel="sponsored nofollow noopener" target="_blank" className="flex min-h-11 items-center text-ink-soft">
+                            {c.label}
+                            <span className="sr-only"> (opens the booking page in a new tab)</span>
+                          </a>
+                        ) : (
+                          <Link href={c.href} aria-current={pathname === c.href ? "page" : undefined} className="flex min-h-11 items-center text-ink-soft aria-[current=page]:font-semibold aria-[current=page]:text-ink">
+                            {c.label}
+                          </Link>
+                        )}
                       </li>
                     ))}
                   </ul>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { cn, toHref } from "@/lib/utils";
 import { CheckIcon } from "@/components/tickets/icons";
-import { BookButton, PartnerLine, Price, categoryLabel } from "@/components/tickets/parts";
+import { BookButton, Price, categoryLabel } from "@/components/tickets/parts";
 
 /** "Our top picks" box near the top of an article: the products the guide recommends, ready to book. */
 export function TopPicks({ products, currentPath, className }: { products: TicketCardData[]; currentPath: string; className?: string }) {
@@ -47,9 +47,8 @@ export function BookingBar({ product: p }: { product: TicketCardData }) {
         <div className="container-site flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-[0.8rem] font-semibold text-ink sm:text-[0.95rem]">{p.title}</p>
-            <div className="mt-0.5 flex flex-wrap items-baseline gap-x-3">
+            <div className="mt-0.5">
               <Price p={p} size="sm" className="[&>span:nth-child(2)]:!text-lg" />
-              <span className="hidden md:inline"><PartnerLine p={p} /></span>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
