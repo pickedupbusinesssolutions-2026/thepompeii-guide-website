@@ -186,24 +186,31 @@ function Toolbar({ editor, internalLinks, affiliateKeys, minimal }: { editor: Ed
 
   const productsBlock = async () => {
     const cur = s.products ? editor.getAttributes("productsBlock") : {};
-    const v = await ask("Ticket product cards", [
-      { name: "products", label: "Product slugs", value: cur.products || "", required: true, hint: "Comma-separated slugs from Admin → Tickets & tours, or “all”." },
+    const v = await ask("Products block", [
+      { name: "products", label: "Product slugs", value: cur.products || "", hint: "Comma-separated slugs from Admin → Tickets & tours, or “all”. The first Top Tickets block of an article becomes its Top Tickets list." },
       {
         name: "variant",
         label: "Layout",
         type: "select",
         options: [
-          { value: "grid", label: "Cards (two per row)" },
+          { value: "grid", label: "Top Tickets list" },
+          { value: "widget", label: "GetYourGuide availability widget" },
           { value: "feature", label: "Wide booking box" },
           { value: "table", label: "Comparison table" },
         ],
         value: cur.variant || "grid",
       },
+      { name: "labels", label: "Top Tickets wording", value: cur.labels || "", hint: "Optional. One label per product, in the same order, separated by |" },
+      { name: "gygTour", label: "GetYourGuide tour ID", value: cur.gygTour || "", hint: "For the widget layout: the data-gyg-tour-id number from the widget code." },
+      { name: "gygCmp", label: "GetYourGuide campaign code", value: cur.gygCmp || "", hint: "For the widget layout: the data-gyg-cmp value from the widget code." },
     ], s.products ? "Update" : "Insert");
     if (!v) return;
     const products = v.products.split(",").map((x) => x.trim().toLowerCase()).filter((x) => /^[a-z0-9][a-z0-9-]*$/.test(x)).join(",");
-    if (!products) return;
-    const attrs = { products, variant: v.variant };
+    const gygTour = /^\d{1,9}$/.test(v.gygTour?.trim() ?? "") ? v.gygTour.trim() : "";
+    const gygCmp = /^[a-z0-9-]{1,80}$/i.test(v.gygCmp?.trim() ?? "") ? v.gygCmp.trim() : "";
+    if (v.variant === "widget" ? !gygTour : !products) return;
+    const labels = (v.labels ?? "").replace(/[<>"]/g, "").trim();
+    const attrs = { products, variant: v.variant, labels, gygTour, gygCmp };
     if (s.products) c().updateAttributes("productsBlock", attrs).run();
     else c().insertContent({ type: "productsBlock", attrs }).run();
   };

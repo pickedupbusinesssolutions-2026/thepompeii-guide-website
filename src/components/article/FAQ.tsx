@@ -27,20 +27,15 @@ export function FAQ({ items, title = "Frequently asked questions", collapsible =
   }
 
   return (
-    <section id="faq" aria-labelledby="faq-title" className="mt-16 scroll-mt-28">
-      <p className="eyebrow">Your questions answered</p>
-      <h2 id="faq-title" className="mt-2 text-[1.9rem] font-semibold leading-tight">{title}</h2>
-      <div className="mt-6 space-y-3">
-        {items.map((f, i) => (
-          <div key={i} className="rounded-[6px] border border-line bg-paper px-5 py-4 sm:px-6 sm:py-5">
-            <h3 className="flex gap-3 font-serif text-[1.15rem] font-semibold leading-snug text-ink">
-              <span aria-hidden="true" className="mt-[0.2rem] font-sans text-sm font-bold text-pompeian">Q.</span>
-              <span>{f.q}</span>
-            </h3>
-            <p className="mt-2 pl-7 text-[1.02rem] leading-relaxed text-ink-soft">{f.a}</p>
-          </div>
-        ))}
-      </div>
+    // In articles the FAQ reads like the rest of the doc: a heading, then each question and its answer.
+    <section id="faq" aria-labelledby="faq-title" className="article-body mt-4 scroll-mt-28">
+      <h2 id="faq-title">{title}</h2>
+      {items.map((f, i) => (
+        <div key={i}>
+          <h3>{f.q}</h3>
+          <p>{f.a}</p>
+        </div>
+      ))}
     </section>
   );
 }

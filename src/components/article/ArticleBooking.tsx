@@ -2,33 +2,47 @@ import Link from "next/link";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { cn, toHref } from "@/lib/utils";
 import { CheckIcon } from "@/components/tickets/icons";
-import { BookButton, Price, categoryLabel } from "@/components/tickets/parts";
+import { BookButton, Price } from "@/components/tickets/parts";
+import { formatPrice, productGoHref } from "@/lib/tickets/meta";
 
-/** "Our top picks" box near the top of an article: the products the guide recommends, ready to book. */
+/**
+ * "Our top picks": a compact list of the products the article recommends, each with its booking link.
+ * The list is the article's first Products block (Admin → article editor → Products block: product slugs, in order).
+ */
 export function TopPicks({ products, currentPath, className }: { products: TicketCardData[]; currentPath: string; className?: string }) {
   if (!products.length) return null;
   return (
-    <section aria-labelledby="top-picks" className={cn("rounded-[6px] border border-pompeian/25 bg-pompeian-soft/60 p-5 sm:p-6", className)}>
-      <h2 id="top-picks" className="flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.16em] text-pompeian">
-        <CheckIcon width={15} height={15} />
+    <section aria-labelledby="top-picks" className={cn("rounded-[6px] border border-line bg-paper px-4 py-3 sm:px-5", className)}>
+      <h2 id="top-picks" className="flex items-center gap-1.5 font-sans text-[0.7rem] font-bold uppercase tracking-[0.16em] text-pompeian">
+        <CheckIcon width={13} height={13} />
         Our top picks
       </h2>
-      <ol className="mt-3 divide-y divide-pompeian/15">
+      <ol className="mt-1.5 divide-y divide-line">
         {products.map((p, i) => {
           const guide = p.articlePath && p.articlePath !== currentPath ? toHref(p.articlePath) : null;
           return (
-            <li key={p.id} className="flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex min-w-0 gap-3">
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-pompeian font-serif text-sm font-semibold text-white" aria-hidden="true">{i + 1}</span>
-                <div className="min-w-0">
-                  <p className="text-[0.7rem] font-bold uppercase tracking-[0.12em] text-ink-muted">{categoryLabel(p)}</p>
-                  <p className="font-serif text-[1.05rem] font-semibold leading-snug text-ink">
-                    {guide ? <Link href={guide} className="hover:text-pompeian hover:underline">{p.title}</Link> : p.title}
-                  </p>
-                  <Price p={p} size="sm" className="mt-1 !text-base [&>span:nth-child(2)]:!text-lg" />
-                </div>
-              </div>
-              <BookButton p={p} size="sm" className="ml-10 shrink-0 self-start sm:ml-4 sm:self-auto" />
+            <li key={p.id} className="flex items-center gap-3 py-2">
+              <span className="w-4 shrink-0 text-sm font-semibold text-pompeian" aria-hidden="true">{i + 1}.</span>
+              <p className="min-w-0 flex-1 text-[0.95rem] leading-snug">
+                <span className="font-semibold text-ink">
+                  {guide ? <Link href={guide} className="hover:text-pompeian hover:underline">{p.title}</Link> : p.title}
+                </span>
+                {p.priceFrom != null && (
+                  <span className="block whitespace-nowrap text-[0.88rem] text-ink-muted sm:inline sm:text-[0.95rem]">
+                    <span className="hidden sm:inline"> · </span>from {formatPrice(p.priceFrom, p.currency || "EUR")}
+                  </span>
+                )}
+              </p>
+              {p.bookable && (
+                <a
+                  href={productGoHref(p.slug)}
+                  rel="sponsored nofollow noopener"
+                  target="_blank"
+                  className="shrink-0 whitespace-nowrap rounded-[4px] bg-pompeian px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-pompeian-dark"
+                >
+                  Check availability<span className="sr-only"> for {p.title} (opens in a new tab)</span>
+                </a>
+              )}
             </li>
           );
         })}

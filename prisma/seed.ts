@@ -279,6 +279,27 @@ const REWRITTEN_IN_PLACE: Record<string, string> = Object.fromEntries(
   ].map((p) => [p, starterTitle(p)]),
 );
 
+/** Does a stored article differ from its Drive doc in any imported field (or still carry starter tags)? */
+function differsFromDoc(
+  a: { content: string; excerpt: string; summary: string | null; seoTitle: string | null; seoDescription: string | null; quickFacts: unknown; faqs: unknown; _count: { tags: number } },
+  d: DriveArticle,
+) {
+  // Postgres stores JSON with its keys reordered, so compare with keys sorted.
+  const canon = (v: unknown): unknown =>
+    Array.isArray(v) ? v.map(canon) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).sort(([x], [y]) => x.localeCompare(y)).map(([k, x]) => [k, canon(x)])) : v;
+  const same = (x: unknown, y: unknown) => JSON.stringify(canon(x ?? null)) === JSON.stringify(canon(y ?? null));
+  return (
+    a.content !== d.content ||
+    a.excerpt !== d.excerpt ||
+    (a.summary ?? null) !== (d.summary ?? null) ||
+    (a.seoTitle ?? null) !== (d.seoTitle ?? null) ||
+    (a.seoDescription ?? null) !== (d.seoDescription ?? null) ||
+    !same(a.quickFacts, d.quickFacts) ||
+    !same(a.faqs, d.faqs) ||
+    a._count.tags > 0
+  );
+}
+
 /** Fingerprint of an article body, as written by scripts/import-drive-docs.ts into `replaces`. */
 const contentHash = (s: string) => createHash("sha256").update(s).digest("hex").slice(0, 16);
 
@@ -293,19 +314,22 @@ async function seedDriveArticles(authorId: string) {
     const path = `${d.category}/${d.slug}`;
     const categoryId = cats.get(d.category);
     if (!categoryId) throw new Error(`Unknown category "${d.category}" for ${path}`);
-    const existing = await prisma.article.findUnique({ where: { path }, select: { id: true, title: true, content: true } });
+    const existing = await prisma.article.findUnique({
+      where: { path },
+      select: { id: true, title: true, content: true, excerpt: true, summary: true, seoTitle: true, seoDescription: true, quickFacts: true, faqs: true, _count: { select: { tags: true } } },
+    });
     if (existing) {
       if (REWRITTEN_IN_PLACE[path] && existing.title === REWRITTEN_IN_PLACE[path]) {
         await prisma.article.update({
           where: { id: existing.id },
-          data: { ...driveData(d), ctaLinkKey: null, ctaTitle: null, ctaText: null, ctaLabel: null, sources: Prisma.DbNull, contentUpdatedAt: new Date(d.publishedAt) },
+          data: { ...driveData(d), ctaLinkKey: null, ctaTitle: null, ctaText: null, ctaLabel: null, sources: Prisma.DbNull, tags: { set: [] }, contentUpdatedAt: new Date(d.publishedAt) },
         });
         await prisma.relatedArticle.deleteMany({ where: { articleId: existing.id } });
         touched.push({ id: existing.id, related: d.related });
         rewritten++;
-      } else if (existing.title === d.title && existing.content !== d.content && d.replaces?.includes(contentHash(existing.content))) {
-        // An earlier import that nobody has edited since: bring it up to date (new links, restored ticket boxes).
-        await prisma.article.update({ where: { id: existing.id }, data: driveData(d) });
+      } else if (existing.title === d.title && (existing.content === d.content || d.replaces?.includes(contentHash(existing.content))) && differsFromDoc(existing, d)) {
+        // Still the imported version (nobody edited it in the admin) but the doc import has changed: bring it up to date.
+        await prisma.article.update({ where: { id: existing.id }, data: { ...driveData(d), tags: { set: [] } } });
         await prisma.relatedArticle.deleteMany({ where: { articleId: existing.id } });
         touched.push({ id: existing.id, related: d.related });
         refreshed++;

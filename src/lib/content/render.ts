@@ -98,14 +98,22 @@ export function renderIntroHtml(html: string | null | undefined, affiliates: Aff
   return html ? renderArticleHtml(html, affiliates).html.replace(PRODUCT_BLOCK_RE, "") : "";
 }
 
-export type ProductBlockVariant = "grid" | "feature" | "table";
-export type BodySegment = { kind: "html"; html: string } | { kind: "products"; slugs: string[]; variant: ProductBlockVariant };
+export type ProductBlockVariant = "grid" | "feature" | "table" | "widget";
+/** A GetYourGuide availability widget placed in the article (tour id + campaign code, as in the owner's doc). */
+export type GygWidgetRef = { tour: string; cmp: string };
+export type BodySegment =
+  | { kind: "html"; html: string }
+  | { kind: "products"; slugs: string[]; variant: ProductBlockVariant; labels?: string[]; gyg?: GygWidgetRef };
 
-const PRODUCT_BLOCK_RE = /<aside data-products="([^"]*)"(?: data-variant="([^"]*)")?>\s*<\/aside>/g;
+const PRODUCT_BLOCK_RE = /<aside (data-products="[^"]*"[^>]*)>\s*<\/aside>/g;
+const attr = (attrs: string, name: string) => new RegExp(`${name}="([^"]*)"`).exec(attrs)?.[1];
+const unescape = (s: string) => s.replace(/&quot;/g, "\"").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 
 /**
- * Splits rendered article HTML at product placeholders — <aside data-products="slug,slug" data-variant="grid|feature|table">
- * (data-products="all" = every published product) — so real product cards can be rendered in their place.
+ * Splits rendered article HTML at product placeholders — <aside data-products="slug,slug" data-variant="grid|feature|table|widget">
+ * (data-products="all" = every published product) — so real product blocks can be rendered in their place.
+ * Grid blocks may carry data-labels (the doc's wording per product, "|"-separated); widget blocks carry
+ * data-gyg-tour / data-gyg-cmp for the GetYourGuide availability widget.
  */
 export function splitProductBlocks(html: string): BodySegment[] {
   const segments: BodySegment[] = [];
@@ -113,9 +121,18 @@ export function splitProductBlocks(html: string): BodySegment[] {
   for (const m of html.matchAll(PRODUCT_BLOCK_RE)) {
     const before = html.slice(last, m.index);
     if (before.trim()) segments.push({ kind: "html", html: before });
-    const slugs = m[1].split(",").map((x) => x.trim()).filter((x) => /^[a-z0-9][a-z0-9-]{0,89}$/.test(x));
-    const variant: ProductBlockVariant = m[2] === "feature" || m[2] === "table" ? m[2] : "grid";
-    if (slugs.length) segments.push({ kind: "products", slugs, variant });
+    const attrs = m[1];
+    const slugs = (attr(attrs, "data-products") ?? "").split(",").map((x) => x.trim()).filter((x) => /^[a-z0-9][a-z0-9-]{0,89}$/.test(x));
+    const v = attr(attrs, "data-variant");
+    const variant: ProductBlockVariant = v === "feature" || v === "table" || v === "widget" ? v : "grid";
+    const tour = attr(attrs, "data-gyg-tour");
+    if (variant === "widget" && tour && /^\d{1,9}$/.test(tour)) {
+      const cmp = attr(attrs, "data-gyg-cmp") ?? "";
+      segments.push({ kind: "products", slugs, variant, gyg: { tour, cmp: /^[a-z0-9-]{0,80}$/i.test(cmp) ? cmp : "" } });
+    } else if (slugs.length && variant !== "widget") {
+      const labels = attr(attrs, "data-labels");
+      segments.push({ kind: "products", slugs, variant, ...(labels ? { labels: unescape(labels).split("|").map((l) => l.trim()) } : {}) });
+    }
     last = m.index + m[0].length;
   }
   const rest = html.slice(last);

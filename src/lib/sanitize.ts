@@ -22,7 +22,7 @@ export function sanitizeArticleHtml(dirty: string) {
     allowedAttributes: {
       a: ["href", "title", "rel", "data-aff"],
       img: ["src", "alt", "width", "height"],
-      aside: ["data-box", "data-cta", "data-title", "data-text", "data-label", "data-products", "data-variant"],
+      aside: ["data-box", "data-cta", "data-title", "data-text", "data-label", "data-products", "data-variant", "data-labels", "data-gyg-tour", "data-gyg-cmp"],
       th: ["colspan", "rowspan", "scope"],
       td: ["colspan", "rowspan"],
       col: ["span"],
@@ -62,7 +62,11 @@ export function sanitizeArticleHtml(dirty: string) {
           const slugs = attribs["data-products"].split(",").map((x) => x.trim()).filter((x) => SLUG_RE.test(x)).slice(0, 12);
           out["data-products"] = slugs.join(",");
           const variant = attribs["data-variant"];
-          if (variant === "feature" || variant === "table") out["data-variant"] = variant;
+          if (variant === "feature" || variant === "table" || variant === "widget") out["data-variant"] = variant;
+          // The doc's wording for each product ("|"-separated) and a GetYourGuide widget's tour id + campaign code.
+          if (attribs["data-labels"]) out["data-labels"] = attribs["data-labels"].replace(/[<>"]/g, "").slice(0, 600);
+          if (/^\d{1,9}$/.test(attribs["data-gyg-tour"] ?? "")) out["data-gyg-tour"] = attribs["data-gyg-tour"];
+          if (/^[a-z0-9-]{1,80}$/i.test(attribs["data-gyg-cmp"] ?? "")) out["data-gyg-cmp"] = attribs["data-gyg-cmp"];
           return { tagName, attribs: out };
         }
         if (attribs["data-cta"] !== undefined) {

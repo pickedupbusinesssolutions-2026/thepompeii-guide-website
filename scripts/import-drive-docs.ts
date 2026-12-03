@@ -230,11 +230,9 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
   let title = "";
   let summary = "";
   const out: string[] = [];
-  const quickFacts: { label: string; value: string }[] = [];
   const faqs: { q: string; a: string }[] = [];
   const related: string[] = [];
   let mode: "body" | "faq" | "related" = "body";
-  let skipUntilTable = false;
 
   const tableRows = (t: Element) => {
     const rows: Element[] = [];
@@ -299,34 +297,28 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
       if (/Top Tickets/i.test(raw)) {
         const ids = [...new Set([...b.children.map((c) => textOf(c))].join(" ").match(/-t(\d+)\//g) ?? [])];
         const html = b.children.map(inline).join("");
-        const slugs = [...new Set([...html.matchAll(/href="\/go\/p\/([a-z0-9-]+)\/"/g)].map((m) => m[1]))];
-        if (!slugs.length && ids.length) report.add(`${file}: Top Tickets without known products`);
-        if (slugs.length) out.push(`<aside data-products="${slugs.join(",")}"></aside>`);
-        skipUntilTable = false;
+        // Each "# <link>" line: the product it links to, and the doc's own wording for it.
+        const picks = new Map<string, string>();
+        for (const m of html.matchAll(/<a href="\/go\/p\/([a-z0-9-]+)\/"[^>]*>([\s\S]*?)<\/a>/g)) {
+          if (!picks.has(m[1])) picks.set(m[1], clean(m[2].replace(/<[^>]+>/g, "")));
+        }
+        if (!picks.size && ids.length) report.add(`${file}: Top Tickets without known products`);
+        if (picks.size) {
+          const labels = [...picks.values()].map((l) => l.replace(/[|"<>]/g, ""));
+          out.push(`<aside data-products="${[...picks.keys()].join(",")}" data-labels="${escAttr(labels.join("|"))}"></aside>`);
+        }
         continue;
       }
       const gyg = /data-gyg-tour-id="(\d+)"/.exec(raw);
       if (gyg) {
-        const slug = productByTourId.get(gyg[1]);
-        if (slug) out.push(`<aside data-products="${slug}" data-variant="feature"></aside>`);
-        else report.add(`${file}: widget for unknown tour ${gyg[1]}`);
-        skipUntilTable = false;
+        // The doc's GetYourGuide availability widget, kept where the doc places it (tour + campaign code from the doc).
+        const cmp = /data-gyg-cmp="([a-z0-9-]+)"/i.exec(raw)?.[1] ?? "";
+        const slug = productByTourId.get(gyg[1]) ?? "";
+        if (!slug) report.add(`${file}: widget for tour ${gyg[1]} (not in Tickets & tours — shown as widget only)`);
+        out.push(`<aside data-products="${slug}" data-variant="widget" data-gyg-tour="${gyg[1]}" data-gyg-cmp="${escAttr(cmp)}"></aside>`);
         continue;
       }
-      const head = rows[0]?.map((c) => clean(textOf(c))) ?? [];
-      if (head.length === 2 && /^detail$/i.test(head[0]) && /^what to expect$/i.test(head[1])) {
-        for (const r of rows.slice(1)) {
-          const [label, value] = r.map((c) => clean(textOf(c)));
-          if (label && value) quickFacts.push({ label, value });
-        }
-        skipUntilTable = false;
-        continue;
-      }
-      if (head[0] === "Tour" && head[1] === "Price from" && file === "best-tours-compared") {
-        // The site renders this comparison from the product data, so prices stay in one place.
-        out.push(`<aside data-products="all" data-variant="table"></aside>`);
-        continue;
-      }
+      // Every other table — "… at a Glance" facts, comparisons — stays exactly where and as the doc has it.
       const [hr, ...br] = rows;
       out.push(
         `<table><thead><tr>${hr.map((c) => `<th>${unbold(cellHtml(c))}</th>`).join("")}</tr></thead><tbody>${br
@@ -334,17 +326,6 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
           .join("")}</tbody></table>`,
       );
       continue;
-    }
-    if (skipUntilTable) continue;
-
-    if (b.name === "h2" && /at a glance$/i.test(text)) {
-      // Becomes the Quick facts box if the next table is a "Detail | What to expect" table.
-      const next = blocks.slice(i + 1).find((x) => x.name === "table");
-      const head = next ? (tableRows(next)[0] ?? []).map((c) => clean(textOf(c))) : [];
-      if (head[0] === "Detail") {
-        skipUntilTable = true;
-        continue;
-      }
     }
 
     if (/^h[2-6]$/.test(b.name)) {
@@ -368,15 +349,13 @@ function convertDoc(file: string, html: string, docUrlMap: Map<string, string>, 
   }
 
   const description = decodeEntities(meta["Meta Description"] ?? "");
-  const excerpt = description.replace(/\s*(Book now|Visit now|Choose your option)[.!]?\s*$/i, "").trim();
   return {
     title: title.trim(),
     seoTitle: decodeEntities(meta["SEO Title"] ?? "") || undefined,
     seoDescription: description || undefined,
-    excerpt: excerpt || description,
+    excerpt: description,
     summary: summary || undefined,
     content: out.join("\n"),
-    quickFacts: quickFacts.length ? quickFacts : undefined,
     faqs: faqs.filter((f) => f.q && f.a).length ? faqs.filter((f) => f.q && f.a) : undefined,
     related: [...new Set(related)],
     docUrl: meta.URL ?? "",
@@ -435,7 +414,7 @@ function main() {
   console.log(`Wrote ${articles.length} articles → ${path.relative(process.cwd(), outFile)}`);
   for (const a of articles) {
     const blocks = (a.content.match(/data-products=/g) ?? []).length;
-    console.log(`  ${a.category}/${a.slug}  facts:${a.quickFacts?.length ?? 0} faqs:${a.faqs?.length ?? 0} related:${a.related.length} productBlocks:${blocks}`);
+    console.log(`  ${a.category}/${a.slug}  faqs:${a.faqs?.length ?? 0} related:${a.related.length} productBlocks:${blocks}`);
   }
   if (report.size) console.log(`\nUnlinked (page not on this site yet):\n  ${[...report].sort().join("\n  ")}`);
 }

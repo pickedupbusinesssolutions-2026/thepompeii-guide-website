@@ -2,22 +2,22 @@ import { Photo } from "@/components/ui/Photo";
 import { PHOTO_SIZES } from "@/lib/images/variants";
 import Link from "next/link";
 import type { ArticleCardData } from "@/lib/content/queries";
-import type { ProductBlockVariant, TocItem } from "@/lib/content/render";
+import type { GygWidgetRef, ProductBlockVariant, TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { readingMinutes, toHref } from "@/lib/utils";
-import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
+import type { Crumb } from "@/components/navigation/Breadcrumbs";
 import { QuickFacts, type Fact } from "@/components/article/QuickFacts";
-import { InThisGuide } from "@/components/article/InThisGuide";
+import { InThisGuide, type TopTicket } from "@/components/article/InThisGuide";
 import { FAQ, type FaqItem } from "@/components/article/FAQ";
 import { Sources, type SourceItem } from "@/components/article/Sources";
 import { AuthorBox } from "@/components/article/AuthorBox";
 import { LastUpdated } from "@/components/article/LastUpdated";
-import { PrevNext, RelatedArticles } from "@/components/article/RelatedArticles";
-import { BookingBar, TopPicks } from "@/components/article/ArticleBooking";
+import { RelatedArticles } from "@/components/article/RelatedArticles";
+import { BookingBar } from "@/components/article/ArticleBooking";
+import { GygWidget } from "@/components/article/GygWidget";
 import { AffiliateCTA, AffiliateNote } from "@/components/affiliate/AffiliateCTA";
 import { AdSlot } from "@/components/content/AdSlot";
 import { ProductBlock } from "@/components/tickets/ProductBlock";
-import { TicketFeature } from "@/components/tickets/TicketFeature";
 import { TicketArt, sceneFor } from "@/components/tickets/TicketArt";
 
 export type ArticleViewProps = {
@@ -26,7 +26,7 @@ export type ArticleViewProps = {
   excerpt: string;
   html: string;
   /** Body split at product placeholders; html segments are trusted, sanitized markup. */
-  segments: ({ kind: "html"; html: string } | { kind: "products"; variant: ProductBlockVariant; products: TicketCardData[] })[];
+  segments: ({ kind: "html"; html: string } | { kind: "products"; variant: ProductBlockVariant; products: TicketCardData[]; labels?: string[]; gyg?: GygWidgetRef })[];
   path: string;
   /** The product this article is the guide for (bottom booking bar). */
   ownProduct: TicketCardData | null;
@@ -74,25 +74,31 @@ function pickProducts(p: ArticleViewProps, max: number) {
 export function ArticleView(p: ArticleViewProps) {
   const catLabel = p.category.navLabel || p.category.name;
   const minutes = readingMinutes(p.html);
-  const picks = pickProducts(p, 5);
-  // Products appear once, in "Our top picks". It goes where the article places its first product list
-  // (the "Top Tickets" box in the owner's docs); articles without one show it above the body.
-  // Other product cards in the body are not repeated (comparison tables stay); neighbouring text is merged back.
-  type BodyPart = ArticleViewProps["segments"][number] | { kind: "picks" };
+  // The article's first Products block is the doc's "Top Tickets" box (editable in the admin): its products,
+  // with the doc's own wording, go in the guide box at that exact spot. Articles without one get the box above the body.
+  const placedBlock = p.segments.find((s) => s.kind === "products" && s.variant === "grid");
+  const placedTickets: TopTicket[] =
+    placedBlock?.kind === "products"
+      ? placedBlock.products.map((product, i) => ({ product, label: placedBlock.labels?.[i] || product.title })).filter((t) => t.product.bookable)
+      : [];
+  const picks = placedTickets.length ? placedTickets.map((t) => t.product) : pickProducts(p, 5);
+  // Body in the doc's order: text, the guide box, GetYourGuide widgets and tables where the doc has them.
+  // Other product-card blocks are not repeated; neighbouring text is merged back together.
+  type BodyPart = ArticleViewProps["segments"][number] | { kind: "guide" };
   const body: BodyPart[] = [];
-  let picksPlaced = false;
+  let guidePlaced = false;
   for (const s of p.segments) {
-    if (s.kind === "products" && s.variant !== "table") {
-      if (!picksPlaced && s.variant === "grid" && picks.length) {
-        body.push({ kind: "picks" });
-        picksPlaced = true;
-      }
+    if (s.kind === "products" && s.variant === "grid" && !guidePlaced && placedTickets.length) {
+      body.push({ kind: "guide" });
+      guidePlaced = true;
       continue;
     }
+    if (s.kind === "products" && s.variant !== "table" && !(s.variant === "widget" && s.gyg)) continue;
     const last = body[body.length - 1];
     if (s.kind === "html" && last?.kind === "html") body[body.length - 1] = { kind: "html", html: last.html + s.html };
     else body.push(s);
   }
+  const hasRelated = p.related.length > 0;
   const booking = p.ownProduct?.bookable ? p.ownProduct : picks[0] ?? null;
   const slug = p.path.split("/").pop() || p.path;
   const scene = sceneFor(p.ownProduct?.slug ?? slug, p.ownProduct?.categories ?? (p.category.slug === "pompeii-tickets" ? ["ENTRY_TICKET"] : []));
@@ -104,13 +110,8 @@ export function ArticleView(p: ArticleViewProps) {
         <p className="bg-ochre px-4 py-2 text-center text-sm font-semibold text-ink">Preview — this is how the article will look. It may not be public yet.</p>
       )}
       <article className="pb-4">
-        <div className="container-site pt-6 sm:pt-8">
-          <div className="mx-auto max-w-[52rem]">
-          <Breadcrumbs items={p.crumbs} />
-          </div>
-        </div>
-
-        <div className="container-site mt-6 lg:mt-8">
+        {/* No breadcrumb trail on articles: the category link above the title leads back to the section. */}
+        <div className="container-site pt-8 sm:pt-10 lg:pt-12">
           {/* Single centred column: nothing beside the article. */}
           <div className="mx-auto min-w-0 max-w-[52rem]">
             <header>
@@ -119,7 +120,6 @@ export function ArticleView(p: ArticleViewProps) {
                 <Link href={toHref(p.category.slug)} className="hover:underline">{catLabel}</Link>
               </p>
               <h1 className="mt-3 text-[2.15rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.9rem] lg:text-[3.1rem]">{p.title}</h1>
-              <p className="mt-4 text-[1.12rem] leading-relaxed text-ink-soft sm:text-[1.2rem]">{p.excerpt}</p>
               <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3 text-sm text-ink-muted">
                 {/* The writer is introduced in the author box at the end of the article. */}
                 <LastUpdated published={p.publishedAt} updated={p.updatedAt} />
@@ -155,10 +155,10 @@ export function ArticleView(p: ArticleViewProps) {
             </figure>
 
             {p.summary && (
-              <section aria-label="The short answer" className="mt-8 rounded-[6px] bg-ink px-5 py-5 text-ivory sm:px-7 sm:py-6">
+              <section aria-label="Quick answer" className="mt-8 rounded-[6px] bg-ink px-5 py-5 text-ivory sm:px-7 sm:py-6">
                 <p className="inline-flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.16em] text-ochre">
                   <span className="h-1.5 w-1.5 rounded-full bg-ochre" aria-hidden="true" />
-                  The short answer
+                  Quick answer
                 </p>
                 <p className="mt-2.5 text-[1.08rem] leading-relaxed text-ivory/90">{p.summary}</p>
               </section>
@@ -172,16 +172,24 @@ export function ArticleView(p: ArticleViewProps) {
               </div>
             )}
 
-            {showContents && <InThisGuide items={p.toc} hasFaq={p.faqs.length > 0} className="mt-6" />}
-
-            {picks.length > 0 && !picksPlaced && <TopPicks products={picks} currentPath={p.path} className="mt-6" />}
+            {!guidePlaced && (
+              <InThisGuide
+                items={showContents ? p.toc : []}
+                hasFaq={p.faqs.length > 0}
+                hasRelated={hasRelated}
+                tickets={picks.map((product) => ({ product, label: product.title }))}
+                className="mt-6"
+              />
+            )}
 
             <div className="mt-10">
               {body.map((s, i) =>
                 s.kind === "html" ? (
                   <div key={i} className="article-body" dangerouslySetInnerHTML={{ __html: s.html }} />
-                ) : s.kind === "picks" ? (
-                  <TopPicks key={i} products={picks} currentPath={p.path} className="my-8" />
+                ) : s.kind === "guide" ? (
+                  <InThisGuide key={i} items={showContents ? p.toc : []} hasFaq={p.faqs.length > 0} hasRelated={hasRelated} tickets={placedTickets} className="my-8" />
+                ) : s.variant === "widget" && s.gyg ? (
+                  <GygWidget key={i} tour={s.gyg.tour} cmp={s.gyg.cmp} />
                 ) : (
                   <ProductBlock key={i} products={s.products} variant={s.variant} currentPath={p.path} />
                 ),
@@ -192,19 +200,8 @@ export function ArticleView(p: ArticleViewProps) {
 
             {p.cta && <AffiliateCTA className="mt-12" linkKey={p.cta.key} title={p.cta.title} text={p.cta.text} label={p.cta.label} />}
 
-            <FAQ items={p.faqs} />
+            <FAQ items={p.faqs} title="Frequently Asked Questions" />
 
-            {p.finalProduct && (
-              <section aria-labelledby="ready-to-book" className="mt-16">
-                <p className="eyebrow">Plan your visit</p>
-                <h2 id="ready-to-book" className="mt-2 text-[1.9rem] font-semibold leading-tight">Ready to book?</h2>
-                <TicketFeature product={p.finalProduct} currentPath={p.path} eyebrow={p.ownProduct ? "Book this experience" : "Our recommendation"} className="mt-5" />
-                <p className="mt-3 text-[0.78rem] leading-relaxed text-ink-muted">
-                  Booking links are affiliate links: we may earn a commission at no extra cost to you. Prices and availability are set by the booking partner.{" "}
-                  <Link href="/affiliate-disclosure/" className="underline underline-offset-2 hover:text-ink">Affiliate disclosure</Link>
-                </p>
-              </section>
-            )}
 
             <Sources items={p.sources} />
 
@@ -217,14 +214,20 @@ export function ArticleView(p: ArticleViewProps) {
               </p>
             )}
 
-            {p.author && <AuthorBox author={p.author} />}
-            <PrevNext prev={p.prev} next={p.next} />
+
           </div>
         </div>
       </article>
 
       <div className="mt-16">
-        <RelatedArticles items={p.related} />
+        <RelatedArticles items={p.related} title="Related Guides" />
+        {p.author && (
+          <div className="container-site">
+            <div className="mx-auto max-w-[52rem]">
+              <AuthorBox author={p.author} />
+            </div>
+          </div>
+        )}
       </div>
 
       {booking && <BookingBar product={booking} />}

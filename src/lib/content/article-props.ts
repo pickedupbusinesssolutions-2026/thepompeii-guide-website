@@ -45,9 +45,22 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     .map((s) =>
       s.kind === "html"
         ? s
-        : { kind: "products" as const, variant: s.variant, products: s.slugs.includes("all") ? all : s.slugs.map((x) => bySlug.get(x)).filter((x): x is TicketCardData => !!x) },
+        : (() => {
+            if (s.slugs.includes("all")) return { kind: "products" as const, variant: s.variant, products: all, ...(s.gyg ? { gyg: s.gyg } : {}) };
+            // Keep each product with the doc's label for it (labels line up with slugs).
+            const pairs = s.slugs
+              .map((x, i) => ({ p: bySlug.get(x), label: s.labels?.[i] }))
+              .filter((x): x is { p: TicketCardData; label: string | undefined } => !!x.p);
+            return {
+              kind: "products" as const,
+              variant: s.variant,
+              products: pairs.map((x) => x.p),
+              ...(s.labels ? { labels: pairs.map((x) => x.label || x.p.title) } : {}),
+              ...(s.gyg ? { gyg: s.gyg } : {}),
+            };
+          })(),
     )
-    .filter((s) => s.kind === "html" || s.products.length > 0);
+    .filter((s) => s.kind === "html" || s.products.length > 0 || !!s.gyg);
   const ownProducts = !!ownProduct || segments.some((s) => s.kind === "products");
   // Articles with no products of their own still get the same booking structure, with the featured tickets & tours.
   const featured = published.filter((p) => p.bookable && p.featured);

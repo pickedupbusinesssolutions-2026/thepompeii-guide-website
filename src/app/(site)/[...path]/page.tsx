@@ -175,7 +175,7 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             bodyHtml: props.html,
           }),
           pompeiiPlaceNode(),
-          breadcrumbSchema(props.crumbs),
+          // No breadcrumb markup: articles no longer show a visible breadcrumb trail.
           faqs.length > 0 && faqSchema(faqs),
         )}
       />

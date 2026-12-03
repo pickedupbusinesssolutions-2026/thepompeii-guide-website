@@ -96,7 +96,8 @@ export const ProductsBlock = Node.create({
   selectable: true,
   draggable: true,
   addAttributes() {
-    return { products: { default: "" }, variant: { default: "grid" } };
+    // labels: the doc's wording per product ("|"-separated); gygTour / gygCmp: a GetYourGuide widget (variant "widget").
+    return { products: { default: "" }, variant: { default: "grid" }, labels: { default: "" }, gygTour: { default: "" }, gygCmp: { default: "" } };
   },
   parseHTML() {
     return [
@@ -106,13 +107,21 @@ export const ProductsBlock = Node.create({
         getAttrs: (el) => ({
           products: (el as HTMLElement).getAttribute("data-products") ?? "",
           variant: (el as HTMLElement).getAttribute("data-variant") || "grid",
+          labels: (el as HTMLElement).getAttribute("data-labels") ?? "",
+          gygTour: (el as HTMLElement).getAttribute("data-gyg-tour") ?? "",
+          gygCmp: (el as HTMLElement).getAttribute("data-gyg-cmp") ?? "",
         }),
       },
     ];
   },
   renderHTML({ node }) {
     const a = node.attrs;
-    return ["aside", a.variant && a.variant !== "grid" ? { "data-products": a.products, "data-variant": a.variant } : { "data-products": a.products }];
+    const out: Record<string, string> = { "data-products": a.products };
+    if (a.variant && a.variant !== "grid") out["data-variant"] = a.variant;
+    if (a.labels) out["data-labels"] = a.labels;
+    if (a.gygTour) out["data-gyg-tour"] = a.gygTour;
+    if (a.gygCmp) out["data-gyg-cmp"] = a.gygCmp;
+    return ["aside", out];
   },
   addNodeView() {
     return ({ node }) => {
@@ -120,9 +129,16 @@ export const ProductsBlock = Node.create({
       dom.setAttribute("data-cta", "");
       dom.contentEditable = "false";
       const t = document.createElement("strong");
-      t.textContent = `Ticket cards (${node.attrs.variant || "grid"})`;
+      const widget = node.attrs.variant === "widget";
+      t.textContent = widget ? `GetYourGuide widget (tour ${node.attrs.gygTour})` : node.attrs.labels ? "Top Tickets" : `Ticket cards (${node.attrs.variant || "grid"})`;
       const p = document.createElement("div");
-      p.textContent = node.attrs.products === "all" ? "All published products" : String(node.attrs.products).split(",").join(", ");
+      p.textContent = widget
+        ? `Campaign: ${node.attrs.gygCmp || "—"}`
+        : node.attrs.labels
+          ? String(node.attrs.labels).split("|").join(" · ")
+          : node.attrs.products === "all"
+            ? "All published products"
+            : String(node.attrs.products).split(",").join(", ");
       p.style.fontSize = "0.85rem";
       dom.append(t, p);
       return { dom };

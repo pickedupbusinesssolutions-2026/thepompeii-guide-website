@@ -1,29 +1,69 @@
 import type { TocItem } from "@/lib/content/render";
+import type { TicketCardData } from "@/lib/tickets/queries";
+import { productGoHref } from "@/lib/tickets/meta";
 import { cn } from "@/lib/utils";
 
-/** Always-open, numbered contents box at the top of an article (main H2 sections only). */
-export function InThisGuide({ items, hasFaq, className }: { items: TocItem[]; hasFaq?: boolean; className?: string }) {
+export type TopTicket = { product: TicketCardData; label: string };
+
+/**
+ * The article's guide box, placed where the doc puts its "Top Tickets" box:
+ * "In this guide" (the article's H2 sections, then FAQ and related guides) and the doc's Top Tickets links,
+ * each going straight to that product's booking page.
+ */
+export function InThisGuide({
+  items,
+  hasFaq,
+  hasRelated,
+  tickets = [],
+  className,
+}: {
+  items: TocItem[];
+  hasFaq?: boolean;
+  hasRelated?: boolean;
+  tickets?: TopTicket[];
+  className?: string;
+}) {
   const h2s = items.filter((i) => i.level === 2);
-  const list = hasFaq ? [...h2s, { id: "faq", text: "Frequently asked questions", level: 2 as const }] : h2s;
-  if (h2s.length < 3) return null;
+  const list = [
+    ...h2s,
+    ...(hasFaq ? [{ id: "faq", text: "Frequently Asked Questions", level: 2 as const }] : []),
+    ...(hasRelated ? [{ id: "related", text: "Related Guides", level: 2 as const }] : []),
+  ];
+  const showContents = h2s.length >= 3;
+  if (!showContents && !tickets.length) return null;
   return (
-    <nav aria-label="In this guide" className={cn("rounded-[6px] border border-line bg-paper px-5 py-5 sm:px-6", className)}>
-      <p className="flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.16em] text-ink-soft">
-        <svg viewBox="0 0 20 20" className="h-4 w-4 text-pompeian" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-          <path d="M4 5h12M4 10h12M4 15h8" strokeLinecap="round" />
-        </svg>
-        In this guide
-      </p>
-      <ol className="mt-3 grid gap-x-8 gap-y-0.5 text-[0.95rem] md:grid-cols-2">
-        {list.map((it, i) => (
-          <li key={it.id}>
-            <a href={`#${it.id}`} className="group flex gap-3 rounded-[3px] py-1.5 leading-snug text-ink-soft hover:text-pompeian">
-              <span className="w-5 shrink-0 text-right font-serif font-semibold text-pompeian/80 tabular-nums" aria-hidden="true">{i + 1}.</span>
-              <span className="group-hover:underline">{it.text}</span>
-            </a>
-          </li>
-        ))}
-      </ol>
-    </nav>
+    <aside className={cn("rounded-[6px] border border-line bg-paper px-5 py-5 sm:px-6", className)}>
+      {showContents && (
+        <nav aria-labelledby="in-this-guide">
+          <p id="in-this-guide" className="font-sans text-[0.8rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
+            In this guide
+          </p>
+          <ol className="mt-2 list-decimal space-y-1 pl-5 text-[0.95rem] marker:font-semibold marker:text-pompeian">
+            {list.map((it) => (
+              <li key={it.id}>
+                <a href={`#${it.id}`} className="text-ink-soft hover:text-pompeian hover:underline">{it.text}</a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      {tickets.length > 0 && (
+        <section aria-labelledby="top-tickets" className={cn(showContents && "mt-5 border-t border-line pt-4")}>
+          <p id="top-tickets" className="font-sans text-[0.8rem] font-bold uppercase tracking-[0.14em] text-ink-soft">
+            Top Tickets
+          </p>
+          <ul className="mt-2 space-y-1 text-[0.95rem]">
+            {tickets.map(({ product, label }) => (
+              <li key={product.slug}>
+                <a href={productGoHref(product.slug)} rel="sponsored nofollow noopener" target="_blank" className="font-semibold text-pompeian hover:underline">
+                  → {label}
+                  <span className="sr-only"> (opens the booking page in a new tab)</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
   );
 }
