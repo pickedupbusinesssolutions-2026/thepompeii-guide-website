@@ -17,7 +17,7 @@ export function TicketMedia({ p, sizes, priority, className }: { p: TicketCardDa
   return (
     <div className={cn("relative overflow-hidden bg-parchment", className)}>
       {p.imageUrl ? (
-        <Image src={p.imageUrl} alt={p.imageAlt || ""} fill sizes={sizes} priority={priority} className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
+        <Image src={p.imageUrl} alt={p.imageAlt || ""} fill sizes={sizes} priority={priority} unoptimized={p.imageUrl.startsWith("/uploads/")} className="object-cover transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       ) : (
         <TicketArt scene={sceneFor(p.slug, p.categories)} className="transition-transform duration-500 ease-out group-hover:scale-[1.03]" />
       )}

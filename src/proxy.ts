@@ -8,8 +8,9 @@ import { isSitePublic } from "@/lib/site-mode";
  *    every response carries noindex and is never cached, so nothing leaks into search engines or a CDN.
  */
 
-// Always reachable, even in private mode: login, the coming-soon page itself, robots.txt, the icon.
-const OPEN = [/^\/login\/?$/, /^\/coming-soon\/?$/, /^\/robots\.txt$/, /^\/icon\.svg$/];
+// Always reachable, even in private mode: login, the coming-soon page itself, robots.txt, the icon, and uploaded
+// images (Next's image optimiser fetches them without the visitor's cookie; they still get noindex headers).
+const OPEN = [/^\/login\/?$/, /^\/coming-soon\/?$/, /^\/robots\.txt$/, /^\/icon\.svg$/, /^\/uploads\/[\w/.-]+$/];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

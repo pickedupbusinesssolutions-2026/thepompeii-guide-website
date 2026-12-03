@@ -21,10 +21,12 @@ type Props = {
  */
 export function Photo({ src, alt, width, height, sizes, priority, fill, className }: Props) {
   if (!isVariantSet(src)) {
+    // Our own uploads are served as-is: the hosting server's image optimiser is not reliable (see lib/images/variants.ts).
+    const unoptimized = src.startsWith("/uploads/");
     return fill ? (
-      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} className={className} />
+      <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized={unoptimized} className={className} />
     ) : (
-      <Image src={src} alt={alt} width={width || 1600} height={height || 900} sizes={sizes} priority={priority} className={className} />
+      <Image src={src} alt={alt} width={width || 1600} height={height || 900} sizes={sizes} priority={priority} unoptimized={unoptimized} className={className} />
     );
   }
   return (
