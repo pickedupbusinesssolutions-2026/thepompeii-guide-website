@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { db } from "@/lib/db";
 import { visibleWhere } from "@/lib/content/queries";
-import { FOOTER_ABOUT, SITE } from "@/lib/site";
+import { FOOTER_ABOUT, HUBLESS_CATEGORIES, SITE } from "@/lib/site";
 import { absoluteUrl, toHref } from "@/lib/utils";
 
 export const revalidate = 3600;
@@ -29,7 +29,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     { url: `${SITE.url}/`, lastModified: newest },
     { url: absoluteUrl("/tickets-and-tours/"), lastModified: newest },
-    ...categories.map((c) => ({ url: absoluteUrl(toHref(c.slug)), lastModified: lastByCategory.get(c.id) ?? c.updatedAt })),
+    ...categories.filter((c) => !HUBLESS_CATEGORIES[c.slug]).map((c) => ({ url: absoluteUrl(toHref(c.slug)), lastModified: lastByCategory.get(c.id) ?? c.updatedAt })),
     ...articles.map((a) => ({
       url: absoluteUrl(toHref(a.path)),
       lastModified: a.contentUpdatedAt ?? a.updatedAt,

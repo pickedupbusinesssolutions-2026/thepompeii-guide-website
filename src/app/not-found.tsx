@@ -19,7 +19,7 @@ export default function NotFound() {
           <button className="btn-primary min-h-12">Search</button>
         </form>
         <ul className="mt-10 flex flex-wrap gap-3">
-          {MAIN_NAV.map((n) => (
+          {MAIN_NAV.flatMap((n) => (n.href ? [{ label: n.label, href: n.href }] : [])).map((n) => (
             <li key={n.href}>
               <Link href={n.href} className="btn-secondary">{n.label}</Link>
             </li>

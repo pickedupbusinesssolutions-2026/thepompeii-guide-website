@@ -2,7 +2,7 @@ import { variantAt } from "@/lib/images/variants";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { CATEGORY_CTA, RESERVED_SLUGS, SITE } from "@/lib/site";
+import { CATEGORY_CTA, HUBLESS_CATEGORIES, RESERVED_SLUGS, SITE } from "@/lib/site";
 import { getAffiliateMap, getArticleByPath, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderIntroHtml } from "@/lib/content/render";
 import { getPublishedProducts } from "@/lib/tickets/queries";
@@ -120,6 +120,8 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
 
   if (r.kind === "category") {
     const c = r.category;
+    // Sections without a hub page (Tickets): the articles stay, the section page goes to its replacement.
+    if (HUBLESS_CATEGORIES[c.slug]) permanentRedirect(HUBLESS_CATEGORIES[c.slug]);
     const { items, total, pages } = await getCategoryArticles(c.id, r.page);
     if (r.page > pages) notFound();
     const productHub = c.slug === "pompeii-tickets" || c.slug === "pompeii-tours";

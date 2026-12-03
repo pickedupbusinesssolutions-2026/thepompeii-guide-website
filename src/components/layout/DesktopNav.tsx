@@ -14,7 +14,7 @@ const CLOSE_DELAY = 180;
  * - mouse: opens on hover, closes shortly after the pointer leaves;
  * - keyboard / touch: the chevron button toggles the menu (aria-expanded); Escape closes it and returns focus;
  * - closes on navigation, on a click outside and when focus leaves the menu.
- * Each top-level label stays a normal link to its section page.
+ * Each top-level label stays a normal link to its section page; a menu without one (Tickets) is a single button.
  */
 export function DesktopNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState<number | null>(null);
@@ -66,14 +66,14 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
         {items.map((item, i) => {
           const isOpen = open === i;
           const panelId = `${baseId}-menu-${i}`;
-          const current = pathname === item.href || pathname.startsWith(item.href);
+          const current = !!item.href && pathname.startsWith(item.href);
           // Menus of the last two items open towards the left so they never run off the screen.
           const alignRight = i >= items.length - 2;
           // Long menus (e.g. every tour) use two columns so they stay short.
           const wide = (item.children?.length ?? 0) > 8;
           return (
             <li
-              key={item.href}
+              key={item.label}
               className="relative flex items-center"
               onPointerEnter={(e) => {
                 // Touch taps also "enter": leave those to the chevron button.
@@ -87,17 +87,19 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                 if (isOpen && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOpen(null);
               }}
             >
-              <Link
-                href={item.href}
-                aria-current={pathname === item.href ? "page" : undefined}
-                className={cn(
-                  "flex h-[4.5rem] items-center whitespace-nowrap text-[0.95rem] font-semibold transition-colors hover:text-pompeian",
-                  item.children ? "pl-3 pr-1" : "px-3",
-                  isOpen || current ? "text-pompeian" : "text-ink-soft",
-                )}
-              >
-                {item.label}
-              </Link>
+              {item.href && (
+                <Link
+                  href={item.href}
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  className={cn(
+                    "flex h-[4.5rem] items-center whitespace-nowrap text-[0.95rem] font-semibold transition-colors hover:text-pompeian",
+                    item.children ? "pl-3 pr-1" : "px-3",
+                    isOpen || current ? "text-pompeian" : "text-ink-soft",
+                  )}
+                >
+                  {item.label}
+                </Link>
+              )}
               {item.children && (
                 <>
                   <button
@@ -107,17 +109,20 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
-                    aria-label={`${item.label} menu`}
+                    aria-label={item.href ? `${item.label} menu` : undefined}
                     onClick={() => {
                       cancelClose();
                       const justHovered = Date.now() - hoverOpenedAt.current < 600;
                       setOpen(isOpen && !justHovered ? null : i);
                     }}
                     className={cn(
-                      "mr-1 grid h-8 w-6 place-items-center rounded-sm transition-colors hover:text-pompeian",
-                      isOpen || current ? "text-pompeian" : "text-ink-muted",
+                      item.href
+                        ? "mr-1 grid h-8 w-6 place-items-center rounded-sm transition-colors hover:text-pompeian"
+                        : "flex h-[4.5rem] items-center gap-1.5 whitespace-nowrap pl-3 pr-2 text-[0.95rem] font-semibold transition-colors hover:text-pompeian",
+                      isOpen || current ? "text-pompeian" : item.href ? "text-ink-muted" : "text-ink-soft",
                     )}
                   >
+                    {!item.href && item.label}
                     <svg viewBox="0 0 12 12" className={cn("h-3 w-3 transition-transform duration-150", isOpen && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                       <path d="m2.5 4.5 3.5 3.5 3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>
@@ -156,11 +161,13 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                           </li>
                         );
                       })}
-                      <li className={cn("mt-1 border-t border-line pt-1", wide && "col-span-2")}>
-                        <Link href={item.href} onClick={() => setOpen(null)} className="block px-3 py-2 text-[0.85rem] font-semibold text-pompeian hover:underline">
-                          View all in {item.label} →
-                        </Link>
-                      </li>
+                      {item.href && (
+                        <li className={cn("mt-1 border-t border-line pt-1", wide && "col-span-2")}>
+                          <Link href={item.href} onClick={() => setOpen(null)} className="block px-3 py-2 text-[0.85rem] font-semibold text-pompeian hover:underline">
+                            View all in {item.label} →
+                          </Link>
+                        </li>
+                      )}
                     </ul>
                   </div>
                 </>

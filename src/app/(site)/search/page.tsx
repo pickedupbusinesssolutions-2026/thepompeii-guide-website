@@ -64,7 +64,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             ))}
           </ul>
           <p className="mt-5 text-sm text-ink-soft">
-            Or browse by section: <Link href="/pompeii-tickets/" className="link">Tickets</Link>, <Link href="/plan-your-visit/" className="link">Plan your visit</Link>,{" "}
+            Or browse by section: <Link href="/pompeii-tours/" className="link">Tours</Link>, <Link href="/plan-your-visit/" className="link">Plan your visit</Link>,{" "}
             <Link href="/what-to-see/" className="link">What to see</Link>, <Link href="/travel-guide/" className="link">Travel guide</Link>.
           </p>
         </div>

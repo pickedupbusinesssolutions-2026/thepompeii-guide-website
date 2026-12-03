@@ -5,6 +5,7 @@ import type { ArticleCardData } from "@/lib/content/queries";
 import type { GygWidgetRef, ProductBlockVariant, TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { readingMinutes, toHref } from "@/lib/utils";
+import { HUBLESS_CATEGORIES } from "@/lib/site";
 import type { Crumb } from "@/components/navigation/Breadcrumbs";
 import { QuickFacts, type Fact } from "@/components/article/QuickFacts";
 import { InThisGuide, type TopTicket } from "@/components/article/InThisGuide";
@@ -117,7 +118,7 @@ export function ArticleView(p: ArticleViewProps) {
             <header>
               <p className="eyebrow inline-flex items-center gap-2">
                 <span className="h-px w-6 bg-pompeian" aria-hidden="true" />
-                <Link href={toHref(p.category.slug)} className="hover:underline">{catLabel}</Link>
+                {HUBLESS_CATEGORIES[p.category.slug] ? catLabel : <Link href={toHref(p.category.slug)} className="hover:underline">{catLabel}</Link>}
               </p>
               <h1 className="mt-3 text-[2.15rem] font-semibold leading-[1.1] tracking-tight sm:text-[2.9rem] lg:text-[3.1rem]">{p.title}</h1>
               <div className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-y border-line py-3 text-sm text-ink-muted">

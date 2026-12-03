@@ -29,14 +29,18 @@ export async function Footer() {
         </div>
 
         {columns.map((col) => (
-          <nav key={col.href} aria-label={col.label}>
+          <nav key={col.label} aria-label={col.label}>
             <h2 className="font-sans text-xs font-bold uppercase tracking-[0.16em] text-ivory">
-              <Link href={col.href} className="hover:text-ochre">{col.label}</Link>
+              {col.href ? <Link href={col.href} className="hover:text-ochre">{col.label}</Link> : col.label}
             </h2>
             <ul className="mt-4 space-y-2.5 text-sm">
               {col.children?.slice(0, 5).map((c) => (
                 <li key={c.href}>
-                  <Link href={c.href} className="hover:text-ivory hover:underline">{c.label}</Link>
+                  {c.bookHref ? (
+                    <a href={c.bookHref} rel="sponsored nofollow noopener" target="_blank" className="hover:text-ivory hover:underline">{c.label}</a>
+                  ) : (
+                    <Link href={c.href} className="hover:text-ivory hover:underline">{c.label}</Link>
+                  )}
                 </li>
               ))}
             </ul>

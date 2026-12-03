@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SITE } from "@/lib/site";
+import { ENTRY_TICKET_BOOKING, SITE } from "@/lib/site";
 import { getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import DRIVE_ARTICLES from "../../../prisma/content/drive-articles.json";
@@ -80,7 +80,7 @@ export default async function HomePage() {
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
               <Link href="/what-to-see/" className="btn bg-ivory text-ink hover:bg-white">Explore Pompeii</Link>
-              <Link href="/pompeii-tickets/" className="btn-light">Find tickets</Link>
+              <a href={ENTRY_TICKET_BOOKING} rel="sponsored nofollow noopener" target="_blank" className="btn-light">Find tickets</a>
             </div>
           </div>
           <HeroArt className="-mb-14 w-full max-w-[36rem] justify-self-end text-ivory/90 sm:-mb-20 lg:-mb-24" />

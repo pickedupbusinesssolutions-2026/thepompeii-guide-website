@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { MAIN_NAV } from "@/lib/site";
+import { ENTRY_TICKET_BOOKING, MAIN_NAV } from "@/lib/site";
 import { Logo } from "@/components/layout/Logo";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { DesktopNav } from "@/components/layout/DesktopNav";
@@ -28,9 +28,9 @@ export function Header() {
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
           </Link>
-          <Link href="/pompeii-tickets/" className="btn-primary hidden !min-h-10 !px-4 text-sm sm:inline-flex">
-            Find tickets
-          </Link>
+          <a href={ENTRY_TICKET_BOOKING} rel="sponsored nofollow noopener" target="_blank" className="btn-primary hidden !min-h-10 !px-4 text-sm sm:inline-flex">
+            Find tickets<span className="sr-only"> (opens the booking page in a new tab)</span>
+          </a>
           <MobileNav items={MAIN_NAV} />
         </div>
       </div>

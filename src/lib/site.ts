@@ -16,21 +16,26 @@ export const SITE = {
 /** `bookHref`: header menus link straight to this partner booking page (the article's "Check availability" link) instead of `href`. */
 export type NavChild = { label: string; href: string; description?: string; bookHref?: string };
 
-/** Where every ticket guide's "Check availability" button leads (see the booking bar on those articles). */
-const ENTRY_TICKET_BOOKING = "/go/p/entry-ticket-audio-guide/";
-export type NavItem = { label: string; href: string; children?: NavChild[] };
+/** Where every ticket guide's "Check availability" button leads (see the booking bar on those articles). Also "Find tickets". */
+export const ENTRY_TICKET_BOOKING = "/go/p/entry-ticket-audio-guide/";
+/** `href` is the section page; a menu without one (Tickets) only opens its list of booking links. */
+export type NavItem = { label: string; href?: string; children?: NavChild[] };
+
+/**
+ * Categories with no section page of their own: their articles stay published, but /{slug}/ redirects to
+ * `to` and nothing links to the hub. Tickets are booked straight from the menu, so only the Tours page is kept.
+ */
+export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/pompeii-tours/" };
 
 export const MAIN_NAV: NavItem[] = [
   {
     label: "Tickets",
-    href: "/pompeii-tickets/",
     children: [
       { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", bookHref: ENTRY_TICKET_BOOKING, description: "Express and Plus tickets, 2026 prices" },
       { label: "How to buy tickets", href: "/pompeii-tickets/how-to-buy-tickets/", bookHref: ENTRY_TICKET_BOOKING, description: "Official site, ticket offices and booking ahead" },
       { label: "Skip-the-line tickets", href: "/pompeii-tickets/skip-the-line/", bookHref: ENTRY_TICKET_BOOKING, description: "What booking ahead really skips" },
       { label: "Entry ticket with audio guide", href: "/pompeii-tickets/entry-ticket-audio-guide/", bookHref: ENTRY_TICKET_BOOKING, description: "Explore at your own pace" },
       { label: "Free entry & discounts", href: "/pompeii-tickets/free-entry-discounts/", bookHref: ENTRY_TICKET_BOOKING, description: "Free Sundays, under-18s and reduced rates" },
-      { label: "Compare tickets & tours", href: "/tickets-and-tours/", description: "Every option side by side" },
     ],
   },
   {

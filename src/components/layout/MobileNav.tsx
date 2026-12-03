@@ -3,7 +3,7 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { NavItem } from "@/lib/site";
+import { ENTRY_TICKET_BOOKING, type NavItem } from "@/lib/site";
 
 export function MobileNav({ items }: { items: NavItem[] }) {
   const [open, setOpen] = useState(false);
@@ -47,8 +47,8 @@ export function MobileNav({ items }: { items: NavItem[] }) {
         <nav id={id} aria-label="Main" className="fixed inset-x-0 bottom-0 top-[calc(4rem+1.9rem)] z-50 overflow-y-auto border-t border-line bg-ivory">
           <ul className="container-site divide-y divide-line py-2">
             {items.map((item) => (
-              <li key={item.href} className="py-1">
-                <details className="group" open={pathname.startsWith(item.href)}>
+              <li key={item.label} className="py-1">
+                <details className="group" open={!!item.href && pathname.startsWith(item.href)}>
                   <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between font-serif text-lg font-semibold [&::-webkit-details-marker]:hidden">
                     {item.label}
                     <svg viewBox="0 0 20 20" className="h-5 w-5 text-ink-muted transition-transform group-open:rotate-180" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
@@ -56,11 +56,13 @@ export function MobileNav({ items }: { items: NavItem[] }) {
                     </svg>
                   </summary>
                   <ul className="mb-2 space-y-0.5 border-l-2 border-pompeian/40 pl-4">
-                    <li>
-                      <Link href={item.href} className="flex min-h-11 items-center font-semibold text-pompeian">
-                        {item.label} overview
-                      </Link>
-                    </li>
+                    {item.href && (
+                      <li>
+                        <Link href={item.href} className="flex min-h-11 items-center font-semibold text-pompeian">
+                          {item.label} overview
+                        </Link>
+                      </li>
+                    )}
                     {item.children?.map((c) => (
                       <li key={c.label}>
                         {c.bookHref ? (
@@ -80,7 +82,9 @@ export function MobileNav({ items }: { items: NavItem[] }) {
               </li>
             ))}
             <li className="flex flex-col gap-2 py-4">
-              <Link href="/pompeii-tickets/" className="btn-primary">Find tickets</Link>
+              <a href={ENTRY_TICKET_BOOKING} rel="sponsored nofollow noopener" target="_blank" className="btn-primary">
+                Find tickets<span className="sr-only"> (opens the booking page in a new tab)</span>
+              </a>
               <Link href="/about/" className="btn-secondary">About this guide</Link>
             </li>
           </ul>
