@@ -3,6 +3,8 @@ import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { isSafeAffiliateUrl } from "@/lib/tickets/meta";
+import { visibleWhere } from "@/lib/content/queries";
+import { variantAt } from "@/lib/images/variants";
 
 export const ticketCardSelect = {
   id: true,
@@ -54,7 +56,20 @@ const order: Prisma.TicketProductOrderByWithRelationInput[] = [{ displayOrder: "
 
 export const getPublishedProducts = cache(async () => {
   const rows = await db.ticketProduct.findMany({ where: { published: true }, select: ticketCardSelect, orderBy: order });
-  return rows.map(toCard);
+  // A product without its own photo shows its guide article's featured photo (Admin → Article photos), not the drawing.
+  const paths = rows.filter((r) => !r.imageUrl && r.articlePath).map((r) => r.articlePath!);
+  const photos = paths.length
+    ? await db.article.findMany({
+        where: { ...visibleWhere(), path: { in: paths }, featuredImageUrl: { not: null } },
+        select: { path: true, featuredImageUrl: true, featuredImageAlt: true },
+      })
+    : [];
+  const byPath = new Map(photos.map((a) => [a.path, a]));
+  return rows.map((r) => {
+    const photo = !r.imageUrl && r.articlePath ? byPath.get(r.articlePath) : undefined;
+    // Cards are at most ~600px wide: an uploaded WebP set uses its 800px file.
+    return toCard(photo?.featuredImageUrl ? { ...r, imageUrl: variantAt(photo.featuredImageUrl, 800), imageAlt: r.imageAlt || photo.featuredImageAlt || "" } : r);
+  });
 });
 
 /** Products for in-article blocks, in the order the slugs were given ("all" = every published product). */
