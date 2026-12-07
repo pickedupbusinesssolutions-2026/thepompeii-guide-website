@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { cn, toHref } from "@/lib/utils";
 import { CheckIcon } from "@/components/tickets/icons";
-import { Badge, BookButton, MetaChips, PartnerLine, Price, Rating, TicketMedia, Verified, categoryLabel } from "@/components/tickets/parts";
+import { Badge, BookButton, MetaChips, Price, Rating, TicketMedia, Verified, categoryLabel } from "@/components/tickets/parts";
 
 type Props = {
   product: TicketCardData;
@@ -86,7 +86,6 @@ export function TicketProductCard({ product: p, headingLevel = "h3", priority, c
                 </Link>
               )}
             </div>
-            <PartnerLine p={p} className="mt-3 w-full justify-center" />
           </div>
         </div>
       </div>

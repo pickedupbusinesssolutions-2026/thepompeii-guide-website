@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { cn, toHref } from "@/lib/utils";
 import { CheckIcon } from "@/components/tickets/icons";
-import { Badge, BookButton, MetaChips, PartnerLine, Price, Rating, TicketMedia, Verified, categoryLabel } from "@/components/tickets/parts";
+import { Badge, BookButton, MetaChips, Price, Rating, TicketMedia, Verified, categoryLabel } from "@/components/tickets/parts";
 
 /** Wide booking box used inside guides and as the closing "ready to book" block. */
 export function TicketFeature({ product: p, currentPath, eyebrow, className, headingLevel = "h3" }: { product: TicketCardData; currentPath?: string; eyebrow?: string; className?: string; headingLevel?: "h2" | "h3" }) {
@@ -39,7 +39,6 @@ export function TicketFeature({ product: p, currentPath, eyebrow, className, hea
           </div>
           <div className="flex flex-col items-stretch gap-1.5 sm:items-end">
             <BookButton p={p} />
-            <PartnerLine p={p} className="justify-center sm:justify-end" />
           </div>
         </div>
         {internal && (

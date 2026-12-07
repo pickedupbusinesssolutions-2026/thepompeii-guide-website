@@ -6,6 +6,7 @@ import { CATEGORY_CTA, HUBLESS_CATEGORIES, RESERVED_SLUGS, SITE } from "@/lib/si
 import { getAffiliateMap, getArticleByPath, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderIntroHtml } from "@/lib/content/render";
 import { getPublishedProducts } from "@/lib/tickets/queries";
+import { getBookingUrls } from "@/lib/tickets/booking-urls";
 import { buildArticleProps, readFaqs } from "@/lib/content/article-props";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema, breadcrumbSchema, faqSchema, graph, itemListSchema, pompeiiPlaceNode, webPageSchema } from "@/lib/seo/schema";
@@ -125,8 +126,8 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
     const { items, total, pages } = await getCategoryArticles(c.id, r.page);
     if (r.page > pages) notFound();
     const productHub = c.slug === "pompeii-tickets" || c.slug === "tours";
-    const [affiliates, products] = await Promise.all([getAffiliateMap(), productHub && r.page === 1 ? getPublishedProducts() : Promise.resolve([])]);
-    const introHtml = renderIntroHtml(c.intro, affiliates);
+    const [affiliates, products, bookUrls] = await Promise.all([getAffiliateMap(), productHub && r.page === 1 ? getPublishedProducts() : Promise.resolve([]), getBookingUrls()]);
+    const introHtml = renderIntroHtml(c.intro, affiliates, bookUrls);
     const ctaCfg = CATEGORY_CTA[c.slug];
     const cta = ctaCfg && affiliates.get(ctaCfg.key)?.active ? ctaCfg : null;
     const crumbs = [

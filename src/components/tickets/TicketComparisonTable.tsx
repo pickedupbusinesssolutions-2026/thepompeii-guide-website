@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { TicketCardData } from "@/lib/tickets/queries";
-import { formatPrice, productGoHref, shortCancellation } from "@/lib/tickets/meta";
+import { formatPrice, shortCancellation } from "@/lib/tickets/meta";
 import { cn, formatDate, toHref } from "@/lib/utils";
 import { categoryLabel } from "@/components/tickets/parts";
 
@@ -49,7 +49,7 @@ export function TicketComparisonTable({ products, caption = "Compare Pompeii tic
   const book = (p: TicketCardData, full = false) =>
     p.bookable ? (
       <a
-        href={productGoHref(p.slug)}
+        href={p.bookHref}
         rel="sponsored nofollow noopener"
         target="_blank"
         className={cn("inline-flex min-h-10 items-center justify-center whitespace-nowrap rounded-[4px] bg-pompeian px-4 text-[0.88rem] font-semibold text-white transition-colors hover:bg-pompeian-dark", full && "w-full")}

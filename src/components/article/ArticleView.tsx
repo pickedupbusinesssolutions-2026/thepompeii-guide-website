@@ -110,7 +110,7 @@ export function ArticleView(p: ArticleViewProps) {
       {p.preview && (
         <p className="bg-ochre px-4 py-2 text-center text-sm font-semibold text-ink">Preview — this is how the article will look. It may not be public yet.</p>
       )}
-      <article className="pb-4">
+      <article className="pb-4" data-booking-section={p.category.slug}>
         {/* No breadcrumb trail on articles: the category link above the title leads back to the section. */}
         <div className="container-site pt-8 sm:pt-10 lg:pt-12">
           {/* Single centred column: nothing beside the article. */}

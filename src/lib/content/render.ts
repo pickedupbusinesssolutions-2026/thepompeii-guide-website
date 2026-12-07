@@ -22,7 +22,7 @@ export function affiliateHref(key: string) {
  * CTA placeholders → CTA boxes, external links → new tab, images → lazy, tables → scrollable on mobile.
  * Pure string work on trusted, sanitized markup — runs on the server only, no client JS.
  */
-export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
+export function renderArticleHtml(html: string, affiliates: AffiliateMap, bookUrls?: Map<string, string>) {
   const toc: TocItem[] = [];
   const nextId = headingIdFactory();
   const siteHost = new URL(SITE.url).host;
@@ -56,9 +56,11 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
     return `<a href="${affiliateHref(key)}" rel="${SPONSORED_REL}" target="_blank" class="aff-link">${inner}</a>`;
   });
 
-  // Ticket product links (/go/p/<slug>/): sponsored, new tab. A paragraph holding only the link becomes a button.
-  out = out.replace(/<a href="(\/go\/p\/[a-z0-9-]+\/)"[^>]*>/g, `<a href="$1" rel="${SPONSORED_REL}" target="_blank" class="aff-link">`);
-  out = out.replace(/<p>(?:<strong>)?<a href="(\/go\/p\/[a-z0-9-]+\/)"[^>]*>([\s\S]*?)<\/a>(?:<\/strong>)?<\/p>/g, (_m, href: string, inner: string) =>
+  // Ticket product links (/book/<slug>/, or the older /go/p/<slug>/ in saved content): sponsored, new tab.
+  // A paragraph holding only the link becomes a button.
+  out = out.replace(/<a href="\/go\/p\/([a-z0-9-]+\/)"/g, '<a href="/book/$1"');
+  out = out.replace(/<a href="(\/book\/[a-z0-9-]+\/)"[^>]*>/g, `<a href="$1" rel="${SPONSORED_REL}" target="_blank" class="aff-link">`);
+  out = out.replace(/<p>(?:<strong>)?<a href="(\/book\/[a-z0-9-]+\/)"[^>]*>([\s\S]*?)<\/a>(?:<\/strong>)?<\/p>/g, (_m, href: string, inner: string) =>
     `<p class="cta-action"><a href="${href}" rel="${SPONSORED_REL}" target="_blank" class="cta-btn">${inner.replace(/<\/?strong>/g, "")}<span class="sr-only"> (opens partner site in a new tab)</span></a></p>`,
   );
 
@@ -90,12 +92,15 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap) {
   });
   out = out.replace(/<table>/g, '<div class="table-scroll" role="region" aria-label="Table, scroll sideways on small screens" tabindex="0"><table>').replace(/<\/table>/g, "</table></div>");
 
+  // Booking links point at the partner page itself (clicks are counted in the background); unbookable ones keep /book/<slug>/.
+  if (bookUrls) out = out.replace(/<a href="\/book\/([a-z0-9-]+)\/"/g, (m, slug: string) => (bookUrls.has(slug) ? `<a href="${escapeAttr(bookUrls.get(slug)!)}"` : m));
+
   return { html: out, toc };
 }
 
 /** Category intro HTML: same treatment, no TOC. Product placeholders are not used in intros. */
-export function renderIntroHtml(html: string | null | undefined, affiliates: AffiliateMap) {
-  return html ? renderArticleHtml(html, affiliates).html.replace(PRODUCT_BLOCK_RE, "") : "";
+export function renderIntroHtml(html: string | null | undefined, affiliates: AffiliateMap, bookUrls?: Map<string, string>) {
+  return html ? renderArticleHtml(html, affiliates, bookUrls).html.replace(PRODUCT_BLOCK_RE, "") : "";
 }
 
 export type ProductBlockVariant = "grid" | "feature" | "table" | "widget";

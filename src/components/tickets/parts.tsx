@@ -1,9 +1,9 @@
 import Image from "next/image";
 import type { TicketCardData } from "@/lib/tickets/queries";
-import { BADGE_LABEL, CATEGORY_LABEL, formatPrice, productGoHref, shortCancellation, type TicketBadgeKey, type TicketCategoryKey } from "@/lib/tickets/meta";
+import { BADGE_LABEL, CATEGORY_LABEL, formatPrice, shortCancellation, type TicketBadgeKey, type TicketCategoryKey } from "@/lib/tickets/meta";
 import { cn, formatDate } from "@/lib/utils";
 import { TicketArt, sceneFor } from "@/components/tickets/TicketArt";
-import { ArrowIcon, ClockIcon, ExternalIcon, GroupIcon, PhoneIcon, RefundIcon, StarIcon } from "@/components/tickets/icons";
+import { ArrowIcon, ClockIcon, GroupIcon, PhoneIcon, RefundIcon, StarIcon } from "@/components/tickets/icons";
 
 export const primaryCategory = (p: Pick<TicketCardData, "categories">) => (p.categories[0] as TicketCategoryKey | undefined) ?? null;
 
@@ -97,7 +97,7 @@ export function BookButton({ p, className, size = "md" }: { p: TicketCardData; c
   const label = p.ctaLabel || "Check availability";
   return (
     <a
-      href={productGoHref(p.slug)}
+      href={p.bookHref}
       rel="sponsored nofollow noopener"
       target="_blank"
       className={cn(
@@ -110,15 +110,5 @@ export function BookButton({ p, className, size = "md" }: { p: TicketCardData; c
       <ArrowIcon className="transition-transform group-hover/btn:translate-x-0.5" />
       <span className="sr-only"> for {p.title} on {p.provider || "the partner site"} (opens in a new tab)</span>
     </a>
-  );
-}
-
-export function PartnerLine({ p, className }: { p: TicketCardData; className?: string }) {
-  if (!p.bookable) return null;
-  return (
-    <p className={cn("inline-flex items-center gap-1 text-[0.72rem] text-ink-muted", className)}>
-      <ExternalIcon width={12} height={12} />
-      Book on {p.provider || "partner site"} · affiliate link
-    </p>
   );
 }

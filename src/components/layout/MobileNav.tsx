@@ -3,9 +3,9 @@
 import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ENTRY_TICKET_BOOKING, type NavItem } from "@/lib/site";
+import type { NavItem } from "@/lib/site";
 
-export function MobileNav({ items }: { items: NavItem[] }) {
+export function MobileNav({ items, findTickets }: { items: NavItem[]; findTickets: string }) {
   const [open, setOpen] = useState(false);
   const [lastPath, setLastPath] = useState<string | null>(null);
   const pathname = usePathname();
@@ -82,7 +82,7 @@ export function MobileNav({ items }: { items: NavItem[] }) {
               </li>
             ))}
             <li className="flex flex-col gap-2 py-4">
-              <a href={ENTRY_TICKET_BOOKING} rel="sponsored nofollow noopener" target="_blank" className="btn-primary">
+              <a href={findTickets} rel="sponsored nofollow noopener" target="_blank" className="btn-primary">
                 Find tickets<span className="sr-only"> (opens the booking page in a new tab)</span>
               </a>
               <Link href="/about/" className="btn-secondary">About this guide</Link>

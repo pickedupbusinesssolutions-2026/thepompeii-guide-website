@@ -20,7 +20,7 @@ export default async function TicketsAdmin() {
       </div>
       <p className="max-w-3xl text-sm text-stone-600">
         These products power the ticket cards on the homepage, the Tickets and Tours hubs, <code>/tickets-and-tours/</code> and the product blocks inside guides (
-        <code>&lt;aside data-products=&quot;slug,slug&quot;&gt;</code>). Booking buttons go through <code>/go/p/&lt;slug&gt;/</code>, which counts the click.
+        <code>&lt;aside data-products=&quot;slug,slug&quot;&gt;</code>). Booking buttons go through <code>/book/&lt;slug&gt;/</code>, which counts the click.
       </p>
 
       <div className="overflow-x-auto rounded-md border border-stone-200 bg-white">
@@ -44,7 +44,7 @@ export default async function TicketsAdmin() {
                 <td className="px-3 py-2.5">
                   <Link href={`/admin/tickets/${p.id}/edit/`} className="font-semibold text-ink hover:text-pompeian hover:underline">{p.title}</Link>
                   <div className="mt-0.5 flex flex-wrap gap-1.5 text-xs text-stone-500">
-                    <span>/go/p/{p.slug}/</span>
+                    <span>/book/{p.slug}/</span>
                     {p.featured && <span className="rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Featured</span>}
                     {p.badge && <span className="rounded bg-stone-100 px-1.5 py-0.5">{BADGE_LABEL[p.badge as TicketBadgeKey]}</span>}
                     {!isSafeAffiliateUrl(p.affiliateUrl) && <span className="rounded bg-red-50 px-1.5 py-0.5 font-semibold text-red-700">No booking URL</span>}

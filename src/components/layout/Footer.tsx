@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { FOOTER_ABOUT, MAIN_NAV, SITE } from "@/lib/site";
 import { getSettings } from "@/lib/content/queries";
+import { getBookingUrls, withDirectBooking } from "@/lib/tickets/booking-urls";
 import { Logo } from "@/components/layout/Logo";
 
 export async function Footer() {
   const settings = await getSettings();
   const year = new Date().getFullYear();
-  const columns = MAIN_NAV.slice(0, 5);
+  const columns = withDirectBooking(MAIN_NAV.slice(0, 5), await getBookingUrls());
 
   return (
     <footer className="mt-auto bg-ink text-ivory/80">

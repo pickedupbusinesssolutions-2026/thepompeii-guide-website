@@ -76,5 +76,5 @@ export function shortCancellation(text: string | null | undefined) {
 }
 
 export function productGoHref(slug: string) {
-  return `/go/p/${slug}/`;
+  return `/book/${slug}/`;
 }

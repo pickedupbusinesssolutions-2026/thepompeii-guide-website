@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { isSafeAffiliateUrl } from "@/lib/tickets/meta";
+import { isSafeAffiliateUrl, productGoHref } from "@/lib/tickets/meta";
 import { visibleWhere } from "@/lib/content/queries";
 import { variantAt } from "@/lib/images/variants";
 
@@ -41,14 +41,15 @@ export const ticketCardSelect = {
 
 type Row = Prisma.TicketProductGetPayload<{ select: typeof ticketCardSelect }>;
 
-/** What the cards receive. The raw affiliate URL never reaches the page: buttons go through /go/<slug>/. */
-export type TicketCardData = Omit<Row, "affiliateUrl" | "inclusions"> & { inclusions: string[]; bookable: boolean };
+/** What the cards receive. `bookHref` is the partner booking page itself (clicks counted by components/analytics/BookingClicks). */
+export type TicketCardData = Omit<Row, "affiliateUrl" | "inclusions"> & { inclusions: string[]; bookable: boolean; bookHref: string };
 
 function toCard({ affiliateUrl, inclusions, ...p }: Row): TicketCardData {
   return {
     ...p,
     inclusions: Array.isArray(inclusions) ? inclusions.filter((x): x is string => typeof x === "string" && !!x.trim()) : [],
     bookable: isSafeAffiliateUrl(affiliateUrl),
+    bookHref: isSafeAffiliateUrl(affiliateUrl) ? affiliateUrl : productGoHref(p.slug),
   };
 }
 

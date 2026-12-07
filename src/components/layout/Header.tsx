@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { ENTRY_TICKET_BOOKING, MAIN_NAV } from "@/lib/site";
 import { Logo } from "@/components/layout/Logo";
+import { directBooking, getBookingUrls, withDirectBooking } from "@/lib/tickets/booking-urls";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { DesktopNav } from "@/components/layout/DesktopNav";
 
 /** Server-rendered header. Navigation menus are small client components (DesktopNav, MobileNav). */
-export function Header() {
+export async function Header() {
+  const urls = await getBookingUrls();
+  const nav = withDirectBooking(MAIN_NAV, urls);
+  const findTickets = directBooking(ENTRY_TICKET_BOOKING, urls);
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ivory">
       <div className="bg-ink text-[0.78rem] text-ivory/80">
@@ -18,7 +22,7 @@ export function Header() {
           <Logo />
         </Link>
 
-        <DesktopNav items={MAIN_NAV} />
+        <DesktopNav items={nav} />
 
         <div className="flex items-center gap-1.5">
           <Link href="/search/" className="flex h-11 w-11 items-center justify-center rounded-sm text-ink-soft hover:bg-parchment hover:text-pompeian" aria-label="Search the guide">
@@ -27,10 +31,10 @@ export function Header() {
               <path d="m20 20-3.5-3.5" strokeLinecap="round" />
             </svg>
           </Link>
-          <a href={ENTRY_TICKET_BOOKING} rel="sponsored nofollow noopener" target="_blank" className="btn-primary hidden !min-h-10 !px-4 text-sm sm:inline-flex">
+          <a href={findTickets} rel="sponsored nofollow noopener" target="_blank" className="btn-primary hidden !min-h-10 !px-4 text-sm sm:inline-flex">
             Find tickets<span className="sr-only"> (opens the booking page in a new tab)</span>
           </a>
-          <MobileNav items={MAIN_NAV} />
+          <MobileNav items={nav} findTickets={findTickets} />
         </div>
       </div>
     </header>

@@ -43,7 +43,7 @@ export function TicketProductForm({ initial, articlePaths, notice }: { initial: 
           <Field label="Title" htmlFor="title" required error={e.title} className="sm:col-span-2">
             <Input id="title" name="title" defaultValue={v.title} error={e.title} onChange={(ev) => !slugTouched && setSlug(slugify(ev.target.value))} />
           </Field>
-          <Field label="Slug" htmlFor="slug" required error={e.slug} hint={<>Booking button URL: <code>/go/p/{slug || "…"}/</code>. Don’t change once live.</>}>
+          <Field label="Slug" htmlFor="slug" required error={e.slug} hint={<>Booking button URL: <code>/book/{slug || "…"}/</code>. Don’t change once live.</>}>
             <Input id="slug" name="slug" value={slug} error={e.slug} onChange={(ev) => { setSlugTouched(true); setSlug(ev.target.value); }} />
           </Field>
           <Field label="Subtitle" htmlFor="subtitle" error={e.subtitle} hint="Optional one-liner (admin and comparison use).">

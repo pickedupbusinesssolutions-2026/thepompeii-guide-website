@@ -3,7 +3,7 @@ import type { TicketCardData } from "@/lib/tickets/queries";
 import { cn, toHref } from "@/lib/utils";
 import { CheckIcon } from "@/components/tickets/icons";
 import { BookButton, Price } from "@/components/tickets/parts";
-import { formatPrice, productGoHref } from "@/lib/tickets/meta";
+import { formatPrice } from "@/lib/tickets/meta";
 
 /**
  * "Our top picks": a compact list of the products the article recommends, each with its booking link.
@@ -35,7 +35,7 @@ export function TopPicks({ products, currentPath, className }: { products: Ticke
               </p>
               {p.bookable && (
                 <a
-                  href={productGoHref(p.slug)}
+                  href={p.bookHref}
                   rel="sponsored nofollow noopener"
                   target="_blank"
                   className="shrink-0 whitespace-nowrap rounded-[4px] bg-pompeian px-3 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-pompeian-dark"

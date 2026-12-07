@@ -1,6 +1,5 @@
 import type { TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
-import { productGoHref } from "@/lib/tickets/meta";
 import { cn } from "@/lib/utils";
 
 export type TopTicket = { product: TicketCardData; label: string };
@@ -55,7 +54,7 @@ export function InThisGuide({
           <ul className="mt-2 space-y-1 text-[0.95rem]">
             {tickets.map(({ product, label }) => (
               <li key={product.slug}>
-                <a href={productGoHref(product.slug)} rel="sponsored nofollow noopener" target="_blank" className="font-semibold text-pompeian hover:underline">
+                <a href={product.bookHref} rel="sponsored nofollow noopener" target="_blank" className="font-semibold text-pompeian hover:underline">
                   → {label}
                   <span className="sr-only"> (opens the booking page in a new tab)</span>
                 </a>
