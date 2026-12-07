@@ -107,6 +107,9 @@ async function seedAdmin() {
 
 const json = (v: unknown) => (v === undefined ? undefined : (v as Prisma.InputJsonValue));
 
+/** Paths deleted in the admin; the seed never re-creates them. */
+let deleted = new Set<string>();
+
 async function seedArticles(authorId: string) {
   const all: SeedArticle[] = [...TICKETS_TOURS, ...PLAN, ...SIGHTS, ...TRAVEL, ...BEYOND];
   const cats = new Map((await prisma.category.findMany({ select: { id: true, slug: true } })).map((c) => [c.slug, c.id]));
@@ -118,6 +121,7 @@ async function seedArticles(authorId: string) {
   for (const [i, art] of all.entries()) {
     const path = art.rootLevel ? art.slug : `${art.category}/${art.slug}`;
     if (await prisma.article.findUnique({ where: { path }, select: { id: true } })) continue;
+    if (deleted.has(path)) continue; // deleted in the admin: stay deleted
     const categoryId = cats.get(art.category);
     if (!categoryId) throw new Error(`Unknown category "${art.category}" for ${path}`);
     const publishedAt = new Date(start + i * step);
@@ -336,6 +340,7 @@ async function seedDriveArticles(authorId: string) {
       }
       continue;
     }
+    if (deleted.has(path)) continue; // deleted in the admin: stay deleted
     const publishedAt = new Date(d.publishedAt);
     const row = await prisma.article.create({
       data: {
@@ -448,6 +453,7 @@ async function moveToursSection() {
 
 async function main() {
   await moveToursSection();
+  deleted = new Set((await prisma.deletedArticle.findMany({ select: { path: true } })).map((d) => d.path));
   await seedCategories();
   const author = await seedAuthor();
   await seedAffiliateLinks();

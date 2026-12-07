@@ -264,6 +264,12 @@ model Redirect {
   createdAt DateTime @default(now())
 }
 
+/// Articles deleted in the admin. The seed (which runs on every deploy) never re-creates these paths.
+model DeletedArticle {
+  path      String   @id
+  deletedAt DateTime @default(now())
+}
+
 /// Single-row site settings editable in /admin/settings.
 model SiteSettings {
   id             Int      @id @default(1)

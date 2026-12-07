@@ -185,7 +185,9 @@ export async function duplicateArticle(id: string) {
 
 export async function deleteArticle(id: string) {
   await requireStaff();
-  await db.article.delete({ where: { id } }).catch(() => null);
+  const gone = await db.article.delete({ where: { id }, select: { path: true } }).catch(() => null);
+  // Remember the deletion so the deploy seed does not bring a starter or imported article back.
+  if (gone) await db.deletedArticle.upsert({ where: { path: gone.path }, create: { path: gone.path }, update: { deletedAt: new Date() } });
   revalidateSite();
   redirect("/admin/articles/?deleted=1");
 }
