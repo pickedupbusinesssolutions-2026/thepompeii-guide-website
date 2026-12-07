@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { FOOTER_ABOUT, MAIN_NAV, SITE } from "@/lib/site";
+import { FOOTER_ABOUT, MAIN_NAV } from "@/lib/site";
 import { getSettings } from "@/lib/content/queries";
 import { getBookingUrls, withDirectBooking } from "@/lib/tickets/booking-urls";
 import { Logo } from "@/components/layout/Logo";
@@ -19,13 +19,6 @@ export async function Footer() {
           </Link>
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/70">
             An independent, editorially-led guide to visiting Pompeii — tickets, tours, practical planning and the stories behind the ruins.
-          </p>
-          <p className="mt-4 text-xs leading-relaxed text-ivory/55">
-            Not affiliated with the Parco Archeologico di Pompei or the Italian Ministry of Culture. For official information visit{" "}
-            <a href={SITE.officialParkUrl} className="underline hover:text-ivory" rel="noopener" target="_blank">
-              pompeiisites.org
-            </a>
-            .
           </p>
         </div>
 
@@ -66,8 +59,7 @@ export async function Footer() {
       <div className="border-t border-ivory/10">
         <div className="container-site flex flex-col gap-3 py-6 text-xs text-ivory/55 sm:flex-row sm:items-center sm:justify-between">
           <p>
-            © {year} {settings.legalName || SITE.name}. Some links are affiliate links —{" "}
-            <Link href="/affiliate-disclosure/" className="underline hover:text-ivory">how we earn money</Link>.
+            © {year} thepompeii-guide.com Pickedup.in All Rights Reserved.
           </p>
           <div className="flex items-center gap-4">
             {settings.socials.map((s) => (

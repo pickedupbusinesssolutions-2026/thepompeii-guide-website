@@ -18,6 +18,8 @@ export type NavChild = { label: string; href: string; description?: string; book
 
 /** Where every ticket guide's "Check availability" button leads (see the booking bar on those articles). Also "Find tickets". */
 export const ENTRY_TICKET_BOOKING = "/book/entry-ticket-audio-guide/";
+/** The header's "Find tickets" button (desktop and mobile menu): GetYourGuide's Pompeii page. */
+export const HEADER_FIND_TICKETS = "https://www.getyourguide.com/en-gb/pompeii-archaeological-site-l685/?partner_id=M17SZQL&cmp=pompeii-menu-button";
 /** `href` is the section page; a menu without one (Tickets) only opens its list of booking links. */
 export type NavItem = { label: string; href?: string; children?: NavChild[] };
 
@@ -27,6 +29,8 @@ export type NavItem = { label: string; href?: string; children?: NavChild[] };
  */
 export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/tours/" };
 
+/** Sections kept out of the header menus (their pages and the footer links stay). */
+export const HEADER_HIDDEN = new Set(["/travel-guide/", "/pompeii-and-beyond/"]);
 export const MAIN_NAV: NavItem[] = [
   {
     label: "Tickets",
