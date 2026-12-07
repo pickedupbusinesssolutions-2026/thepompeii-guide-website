@@ -12,7 +12,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ key: st
 
   const link = await db.affiliateLink.findUnique({ where: { key }, select: { url: true, isActive: true } });
   if (!link?.isActive || !/^https?:\/\//.test(link.url)) {
-    return new Response(null, { status: 302, headers: { Location: "/pompeii-tours/", "X-Robots-Tag": "noindex, nofollow" } });
+    return new Response(null, { status: 302, headers: { Location: "/tours/", "X-Robots-Tag": "noindex, nofollow" } });
   }
   await db.affiliateLink.update({ where: { key }, data: { clicks: { increment: 1 } } }).catch(() => null);
   return new Response(null, {

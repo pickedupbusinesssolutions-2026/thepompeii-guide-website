@@ -294,7 +294,7 @@ export const ticketProductFormSchema = z
       .trim()
       .toLowerCase()
       .transform((v) => v.replace(/^\/+|\/+$/g, ""))
-      .refine((v) => !v || /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(v), "An article path such as pompeii-tours/guided-tour")
+      .refine((v) => !v || /^[a-z0-9-]+(\/[a-z0-9-]+)?$/.test(v), "An article path such as tours/guided-tour")
       .transform((v) => v || null),
     featured: checkbox,
     displayOrder: intField,

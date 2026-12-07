@@ -12,7 +12,7 @@ export const CATEGORIES = [
 <aside data-box="verify"><p>The park has been introducing named tickets, a daily visitor cap and timed entry at busy periods. Rules can change between seasons — confirm before you book.</p></aside>`,
   },
   {
-    slug: "pompeii-tours",
+    slug: "tours",
     name: "Pompeii Tours",
     navLabel: "Tours",
     sortOrder: 20,

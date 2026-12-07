@@ -167,7 +167,7 @@ export default async function HomePage() {
               <p className="mt-4 flex flex-col items-start gap-2 text-[0.95rem]">
                 <Link href="/pompeii-tickets/ticket-prices/" className="link">Pompeii ticket prices</Link>
                 <Link href="/pompeii-tickets/how-to-buy-tickets/" className="link">How to buy tickets</Link>
-                <Link href="/pompeii-tours/best-pompeii-tours/" className="link">Best Pompeii tours</Link>
+                <Link href="/tours/best-pompeii-tours/" className="link">Best Pompeii tours</Link>
               </p>
             </div>
             <FAQ items={faqs} title="Pompeii tickets & tours: FAQs" collapsible />

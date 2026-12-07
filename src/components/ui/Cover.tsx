@@ -2,7 +2,7 @@ import { cn } from "@/lib/utils";
 
 const PALETTES: Record<string, { bg: string; fg: string; accent: string }> = {
   "pompeii-tickets": { bg: "#9b2a1e", fg: "#f8f4ec", accent: "#e0b46a" },
-  "pompeii-tours": { bg: "#24505b", fg: "#f8f4ec", accent: "#e0b46a" },
+  "tours": { bg: "#24505b", fg: "#f8f4ec", accent: "#e0b46a" },
   "plan-your-visit": { bg: "#4d5a37", fg: "#f8f4ec", accent: "#efe7d8" },
   "what-to-see": { bg: "#b65a36", fg: "#fffdf8", accent: "#1d1915" },
   "travel-guide": { bg: "#1d1915", fg: "#f8f4ec", accent: "#b8862f" },

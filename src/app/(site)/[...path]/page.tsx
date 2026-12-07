@@ -124,7 +124,7 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
     if (HUBLESS_CATEGORIES[c.slug]) permanentRedirect(HUBLESS_CATEGORIES[c.slug]);
     const { items, total, pages } = await getCategoryArticles(c.id, r.page);
     if (r.page > pages) notFound();
-    const productHub = c.slug === "pompeii-tickets" || c.slug === "pompeii-tours";
+    const productHub = c.slug === "pompeii-tickets" || c.slug === "tours";
     const [affiliates, products] = await Promise.all([getAffiliateMap(), productHub && r.page === 1 ? getPublishedProducts() : Promise.resolve([])]);
     const introHtml = renderIntroHtml(c.intro, affiliates);
     const ctaCfg = CATEGORY_CTA[c.slug];
@@ -143,7 +143,7 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             itemListSchema(items.map((i) => ({ name: i.title, href: toHref(i.path) }))),
           )}
         />
-        <CategoryView category={c} introHtml={introHtml} items={items} page={r.page} pages={pages} total={total} crumbs={crumbs} cta={cta} products={products} showAllProducts={c.slug === "pompeii-tours"} />
+        <CategoryView category={c} introHtml={introHtml} items={items} page={r.page} pages={pages} total={total} crumbs={crumbs} cta={cta} products={products} showAllProducts={c.slug === "tours"} />
       </>
     );
   }

@@ -392,7 +392,7 @@ export const SUBJECTS: Subject[] = [
 /** Generic Pompeii views used when nothing more specific matches (rotated so an article never repeats one). */
 export const FALLBACK_KEYS: Record<string, string[]> = {
   "pompeii-tickets": ["forum", "street", "amphitheatre", "frescoes", "vesuvius", "theatres"],
-  "pompeii-tours": ["street", "forum", "frescoes", "amphitheatre", "vesuvius"],
+  "tours": ["street", "forum", "frescoes", "amphitheatre", "vesuvius"],
   "what-to-see": ["street", "forum", "frescoes", "vesuvius"],
   "plan-your-visit": ["street", "forum", "itinerary", "vesuvius", "amphitheatre"],
   "travel-guide": ["vesuvius", "street", "forum", "frescoes"],

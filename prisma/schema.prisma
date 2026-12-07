@@ -333,7 +333,7 @@ model TicketProduct {
   externalId       String?          // provider's product id, e.g. GetYourGuide tour id
   affiliateUrl     String?
   ctaLabel         String?
-  articlePath      String?          // our guide for this product, e.g. "pompeii-tours/guided-tour"
+  articlePath      String?          // our guide for this product, e.g. "tours/guided-tour"
   featured         Boolean          @default(false)
   displayOrder     Int              @default(0)
   published        Boolean          @default(true)

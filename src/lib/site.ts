@@ -25,7 +25,7 @@ export type NavItem = { label: string; href?: string; children?: NavChild[] };
  * Categories with no section page of their own: their articles stay published, but /{slug}/ redirects to
  * `to` and nothing links to the hub. Tickets are booked straight from the menu, so only the Tours page is kept.
  */
-export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/pompeii-tours/" };
+export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/tours/" };
 
 export const MAIN_NAV: NavItem[] = [
   {
@@ -40,20 +40,20 @@ export const MAIN_NAV: NavItem[] = [
   },
   {
     label: "Tours",
-    href: "/pompeii-tours/",
+    href: "/tours/",
     children: [
-      { label: "Best Pompeii tours", href: "/pompeii-tours/best-pompeii-tours/", description: "Our pick of every tour type" },
-      { label: "Guided tour", href: "/pompeii-tours/guided-tour/", description: "Two hours with an archaeologist" },
-      { label: "Small group tour", href: "/pompeii-tours/small-group-tour/", description: "A guide with a smaller group" },
-      { label: "Private tour", href: "/pompeii-tours/private-tour/", description: "A guide for your group only" },
-      { label: "Private family tour", href: "/pompeii-tours/private-family-tour/", description: "Paced for children" },
-      { label: "Pompeii & Villa of the Mysteries", href: "/pompeii-tours/pompeii-and-villa-of-mysteries-tour/", description: "The ruins and the famous villa" },
-      { label: "Pompeii & Herculaneum", href: "/pompeii-tours/pompeii-herculaneum-tour/", description: "Both sites in one day" },
-      { label: "From Naples with Vesuvius", href: "/pompeii-tours/pompeii-from-naples/", description: "Pompeii and the crater, with transport" },
-      { label: "From Sorrento with Vesuvius", href: "/pompeii-tours/pompeii-from-sorrento/", description: "Pompeii and the crater, with transport" },
-      { label: "Day trip from Rome", href: "/pompeii-tours/pompeii-from-rome/", description: "A full day by coach" },
-      { label: "From the Amalfi Coast", href: "/pompeii-tours/pompeii-from-amalfi-coast/", description: "Pick-up along the coast" },
-      { label: "From Positano", href: "/pompeii-tours/pompeii-from-positano/", description: "Pick-up in Positano" },
+      { label: "Best Pompeii tours", href: "/tours/best-pompeii-tours/", description: "Our pick of every tour type" },
+      { label: "Guided tour", href: "/tours/guided-tour/", description: "Two hours with an archaeologist" },
+      { label: "Small group tour", href: "/tours/small-group-tour/", description: "A guide with a smaller group" },
+      { label: "Private tour", href: "/tours/private-tour/", description: "A guide for your group only" },
+      { label: "Private family tour", href: "/tours/private-family-tour/", description: "Paced for children" },
+      { label: "Pompeii & Villa of the Mysteries", href: "/tours/pompeii-and-villa-of-mysteries-tour/", description: "The ruins and the famous villa" },
+      { label: "Pompeii & Herculaneum", href: "/tours/pompeii-herculaneum-tour/", description: "Both sites in one day" },
+      { label: "From Naples with Vesuvius", href: "/tours/pompeii-from-naples/", description: "Pompeii and the crater, with transport" },
+      { label: "From Sorrento with Vesuvius", href: "/tours/pompeii-from-sorrento/", description: "Pompeii and the crater, with transport" },
+      { label: "Day trip from Rome", href: "/tours/pompeii-from-rome/", description: "A full day by coach" },
+      { label: "From the Amalfi Coast", href: "/tours/pompeii-from-amalfi-coast/", description: "Pick-up along the coast" },
+      { label: "From Positano", href: "/tours/pompeii-from-positano/", description: "Pick-up in Positano" },
     ],
   },
   {
@@ -132,7 +132,7 @@ export const PAGE_SIZE = 24;
 /** Contextual CTA shown on each category hub (AffiliateLink keys; hidden if the link is missing/inactive). */
 export const CATEGORY_CTA: Record<string, { key: string; title: string; text: string; label: string }> = {
   "pompeii-tickets": { key: "pompeii-tickets", title: "Pompeii tickets", text: "Compare current ticket options, entry times and availability before you go.", label: "See ticket options" },
-  "pompeii-tours": { key: "pompeii-guided-tours", title: "Guided tours of Pompeii", text: "Small-group and private tours with licensed guides — check dates, languages and what's included.", label: "Compare tours" },
+  "tours": { key: "pompeii-guided-tours", title: "Guided tours of Pompeii", text: "Small-group and private tours with licensed guides — check dates, languages and what's included.", label: "Compare tours" },
   "plan-your-visit": { key: "pompeii-tickets", title: "Ready to book?", text: "Check ticket options and availability for your date.", label: "View availability" },
   "what-to-see": { key: "pompeii-guided-tours", title: "See it with a guide", text: "A good guide turns the ruins into a city. Compare guided tour options.", label: "Check tour options" },
   "travel-guide": { key: "naples-pompeii-day-trip", title: "Pompeii day trips", text: "Prefer not to handle trains and tickets yourself? Compare day trips with transport included.", label: "Compare day trips" },

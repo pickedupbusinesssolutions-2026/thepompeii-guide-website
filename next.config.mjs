@@ -39,9 +39,15 @@ const nextConfig = {
     serverActions: { bodySizeLimit: "6mb", allowedOrigins: [siteHost, `www.${siteHost}`] },
   },
   async redirects() {
+    // The Tours section moved from /pompeii-tours/ to /tours/ (December 2026): every old URL, including pages 2+, goes to its new one.
+    const moved = [
+      { source: "/pompeii-tours", destination: "/tours/", permanent: true },
+      { source: "/pompeii-tours/:path+", destination: "/tours/:path+/", permanent: true },
+    ];
     // www → apex (one canonical host).
-    if (siteHost.startsWith("www.") || siteHost.startsWith("localhost") || siteHost.startsWith("127.")) return [];
+    if (siteHost.startsWith("www.") || siteHost.startsWith("localhost") || siteHost.startsWith("127.")) return moved;
     return [
+      ...moved,
       {
         source: "/:path*",
         has: [{ type: "host", value: `www.${siteHost}` }],

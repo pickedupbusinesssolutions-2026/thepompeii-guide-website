@@ -102,13 +102,13 @@ ${tip("Climb to the upper rows: the view down over the stage and out towards the
 <p>Behind the stage of the Large Theatre lies a large colonnaded courtyard. Originally a foyer where audiences strolled between acts, it was later converted into barracks for gladiators — finds here included gladiatorial weapons and armour.</p>
 <h2>Theatres vs the amphitheatre</h2>
 <p>Gladiator fights did not take place in the theatres but in the amphitheatre at the eastern edge of the city, one of the oldest surviving stone amphitheatres. Pair the two in a route — see our <a href="/travel-guide/pompeii-itinerary/">one-day itinerary</a>.</p>
-${info("In some summers the park has hosted performances in the ancient theatres. See " + a("/pompeii-tours/night-tours/", "Pompeii at night") + " for evening events.")}`,
+${info("In some summers the park has hosted performances in the ancient theatres. See " + a("/tours/night-tours/", "Pompeii at night") + " for evening events.")}`,
     faqs: [
       { q: "Did gladiators fight in Pompeii’s theatres?", a: "No. Theatres hosted plays and music. Gladiator games were held in the amphitheatre, though the Quadriporticus behind the Large Theatre was later used as gladiator barracks." },
     ],
     sources: [SRC.park],
     cta: SIGHT_CTA,
-    related: ["pompeii-tours/night-tours", "what-to-see/pompeii-forum", "plan-your-visit/how-long-to-spend"],
+    related: ["tours/night-tours", "what-to-see/pompeii-forum", "plan-your-visit/how-long-to-spend"],
   },
   {
     category: "what-to-see",

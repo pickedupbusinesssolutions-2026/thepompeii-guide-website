@@ -149,7 +149,7 @@ export function TicketProductForm({ initial, articlePaths, notice }: { initial: 
           <Field label="Provider product ID" htmlFor="externalId" error={e.externalId}><Input id="externalId" name="externalId" defaultValue={v.externalId} error={e.externalId} /></Field>
           <Field label="Button text" htmlFor="ctaLabel" error={e.ctaLabel} hint="Default: Check availability"><Input id="ctaLabel" name="ctaLabel" defaultValue={v.ctaLabel} error={e.ctaLabel} /></Field>
           <Field label="Guide article (More info link)" htmlFor="articlePath" error={e.articlePath}>
-            <Input id="articlePath" name="articlePath" list="ticket-article-paths" defaultValue={v.articlePath} error={e.articlePath} placeholder="pompeii-tours/guided-tour" />
+            <Input id="articlePath" name="articlePath" list="ticket-article-paths" defaultValue={v.articlePath} error={e.articlePath} placeholder="tours/guided-tour" />
             <datalist id="ticket-article-paths">
               {articlePaths.map((a) => (
                 <option key={a.path} value={a.path}>{a.title}</option>

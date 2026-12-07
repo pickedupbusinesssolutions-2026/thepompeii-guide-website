@@ -22,7 +22,7 @@ const GUIDES = [
   { href: "/pompeii-tickets/ticket-prices/", label: "Pompeii ticket prices" },
   { href: "/pompeii-tickets/how-to-buy-tickets/", label: "How to buy Pompeii tickets" },
   { href: "/pompeii-tickets/skip-the-line/", label: "Skip-the-line tickets explained" },
-  { href: "/pompeii-tours/best-pompeii-tours/", label: "The best Pompeii tours" },
+  { href: "/tours/best-pompeii-tours/", label: "The best Pompeii tours" },
 ];
 
 export default async function TicketsAndToursPage() {

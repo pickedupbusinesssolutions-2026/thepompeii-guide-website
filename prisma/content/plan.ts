@@ -131,7 +131,7 @@ ${tip("Combine an early Pompeii visit with an afternoon at the beach in Sorrento
 <p>Walk on to the amphitheatre and the Great Palaestra, see the <a href="/what-to-see/plaster-casts/">plaster casts</a> in the Garden of the Fugitives, and finish at the <a href="/what-to-see/villa-of-the-mysteries/">Villa of the Mysteries</a>. Build in a long lunch break.</p>
 ${table(["Time", "Covers", "Walking"], [["2 hours", "Forum area", "Light"], ["3–4 hours", "Forum, houses, theatres, main street", "Moderate"], ["Full day", "Most highlights incl. amphitheatre and Villa of the Mysteries", "Long"]])}
 ${tip("Pick up a map at the entrance or download the park’s map before you go. Mark the three or four places you most want to see, then link them with a route rather than wandering.")}
-${info("If you only have a few hours and want to avoid planning, a " + a("/pompeii-tours/guided-tour/", "guided tour") + " covers the essentials efficiently.")}`,
+${info("If you only have a few hours and want to avoid planning, a " + a("/tours/guided-tour/", "guided tour") + " covers the essentials efficiently.")}`,
     faqs: [
       { q: "Is 2 hours enough for Pompeii?", a: "Two hours is enough for the Forum area and a few nearby buildings, but most visitors find three to four hours far more satisfying." },
       { q: "Can you see Pompeii and Herculaneum in one day?", a: "It is possible but tiring. Allow about four hours for Pompeii and two to three for Herculaneum, and start early." },
@@ -159,14 +159,14 @@ ${verify("The accessible route’s length, starting entrance, included sights an
 <p>Italian state sites usually offer free or reduced entry for visitors with disabilities and, in many cases, one companion. Eligibility and documentation requirements are set nationally and by the park.</p>
 ${verify("Confirm ticket eligibility and what documents to bring on the official website.")}
 <h2>A private guide can help</h2>
-<p>A <a href="/pompeii-tours/private-tour/">private guide</a> can plan a route around the accessible itinerary and your pace. See also <a href="/plan-your-visit/facilities/">facilities at Pompeii</a> for toilets and rest areas.</p>`,
+<p>A <a href="/tours/private-tour/">private guide</a> can plan a route around the accessible itinerary and your pace. See also <a href="/plan-your-visit/facilities/">facilities at Pompeii</a> for toilets and rest areas.</p>`,
     faqs: [
       { q: "Is Pompeii wheelchair accessible?", a: "Partly. The ancient streets are very uneven, but the park has created a step-free accessible route linking several key sights. Check current details on the official website." },
       { q: "Can I bring a pushchair to Pompeii?", a: "Yes, but the paving is rough. A sturdy pushchair or a baby carrier is recommended." },
     ],
     sources: [SRC.park],
     cta: { key: "pompeii-private-tours", title: "Plan a route at your pace", text: "Private guides can adapt the visit to mobility needs.", label: "Check private guides" },
-    related: ["plan-your-visit/facilities", "pompeii-tours/private-tour", "travel-guide/pompeii-with-kids"],
+    related: ["plan-your-visit/facilities", "tours/private-tour", "travel-guide/pompeii-with-kids"],
   },
   {
     category: "plan-your-visit",

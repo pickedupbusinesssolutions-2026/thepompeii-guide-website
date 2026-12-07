@@ -234,9 +234,9 @@ const STARTER_TITLE = new Map<string, string>([
   // Starters already removed from the content files (replaced by the ticket Drive articles).
   ["pompeii-tickets/official-tickets", "Official Pompeii Tickets: How to Buy Direct From the Park"],
   ["pompeii-tickets/guided-tours", "Pompeii Tickets With a Guided Tour: Are They Worth It?"],
-  ["pompeii-tours/guided-tours", "Guided Tours of Pompeii: How to Choose a Good One"],
-  ["pompeii-tours/private-tours", "Private Tours of Pompeii: When a Personal Guide Makes Sense"],
-  ["pompeii-tours/family-tours", "Family Tours of Pompeii: Keeping Children Engaged"],
+  ["tours/guided-tours", "Guided Tours of Pompeii: How to Choose a Good One"],
+  ["tours/private-tours", "Private Tours of Pompeii: When a Personal Guide Makes Sense"],
+  ["tours/family-tours", "Family Tours of Pompeii: Keeping Children Engaged"],
   ["pompeii-tickets/skip-the-line", "Skip-the-Line Pompeii Tickets: What They Really Skip"],
   ...[...TICKETS_TOURS, ...PLAN, ...SIGHTS, ...TRAVEL, ...BEYOND].map((a): [string, string] => [a.rootLevel ? a.slug : `${a.category}/${a.slug}`, a.title]),
 ]);
@@ -249,10 +249,10 @@ const starterTitle = (path: string) => {
 const SUPERSEDED: { from: string; to: string; starterTitle: string }[] = (
   [
     ["pompeii-tickets/official-tickets", "pompeii-tickets/how-to-buy-tickets"],
-    ["pompeii-tickets/guided-tours", "pompeii-tours/guided-tour"],
-    ["pompeii-tours/guided-tours", "pompeii-tours/guided-tour"],
-    ["pompeii-tours/private-tours", "pompeii-tours/private-tour"],
-    ["pompeii-tours/family-tours", "pompeii-tours/private-family-tour"],
+    ["pompeii-tickets/guided-tours", "tours/guided-tour"],
+    ["tours/guided-tours", "tours/guided-tour"],
+    ["tours/private-tours", "tours/private-tour"],
+    ["tours/family-tours", "tours/private-family-tour"],
     // Plan your visit & What to see Drive articles (November 2026)
     ["travel-guide/from-naples", "plan-your-visit/naples-to-pompeii"],
     ["travel-guide/from-rome", "plan-your-visit/rome-to-pompeii"],
@@ -385,7 +385,69 @@ async function seedDriveArticles(authorId: string) {
   console.log(`• Drive articles: ${created} created, ${rewritten} rewritten, ${refreshed} refreshed, ${retired} starter pages redirected`);
 }
 
+/**
+ * One-time move (December 2026): the Tours section moved from /pompeii-tours/ to /tours/.
+ * Renames the category, moves its articles, points old URLs at the new ones (308) and rewrites links stored in content.
+ * Runs before everything else so the rest of the seed only ever sees /tours/. Does nothing once moved.
+ */
+async function moveToursSection() {
+  const FROM = "pompeii-tours";
+  const TO = "tours";
+  const old = await prisma.category.findUnique({ where: { slug: FROM }, select: { id: true } });
+  if (!old || (await prisma.category.findUnique({ where: { slug: TO }, select: { id: true } }))) return;
+  // Same rule as the content files: "pompeii-tours" as a whole word ("best-pompeii-tours" is an article slug and stays).
+  const swap = (v: string) => v.replace(/(?<![a-z0-9-])pompeii-tours(?![a-z0-9])/g, TO);
+  const swapJson = (v: unknown) => (v == null ? undefined : (JSON.parse(swap(JSON.stringify(v))) as Prisma.InputJsonValue));
+  let moved = 0;
+  let relinked = 0;
+  await prisma.$transaction(
+    async (tx) => {
+      await tx.category.update({ where: { id: old.id }, data: { slug: TO } });
+      const arts = await tx.article.findMany({ where: { categoryId: old.id, rootLevel: false }, select: { id: true, slug: true, path: true } });
+      for (const a of arts) {
+        const to = `${TO}/${a.slug}`;
+        await tx.article.update({ where: { id: a.id }, data: { path: to } });
+        await tx.redirect.updateMany({ where: { toPath: a.path }, data: { toPath: to } });
+        await tx.redirect.upsert({ where: { fromPath: a.path }, create: { fromPath: a.path, toPath: to }, update: { toPath: to } });
+        await tx.redirect.deleteMany({ where: { fromPath: to } });
+        moved++;
+      }
+      await tx.redirect.upsert({ where: { fromPath: FROM }, create: { fromPath: FROM, toPath: TO }, update: { toPath: TO } });
+      await tx.redirect.deleteMany({ where: { fromPath: TO } });
+      await tx.redirect.updateMany({ where: { toPath: FROM }, data: { toPath: TO } });
+      // Links to the old URLs inside stored text.
+      const withLinks = await tx.article.findMany({
+        where: { OR: [{ content: { contains: FROM } }, { summary: { contains: FROM } }, { excerpt: { contains: FROM } }, { canonicalUrl: { contains: FROM } }] },
+        select: { id: true, content: true, summary: true, excerpt: true, canonicalUrl: true, faqs: true, quickFacts: true },
+      });
+      for (const a of withLinks) {
+        await tx.article.update({
+          where: { id: a.id },
+          data: {
+            content: swap(a.content),
+            excerpt: swap(a.excerpt),
+            summary: a.summary == null ? null : swap(a.summary),
+            canonicalUrl: a.canonicalUrl == null ? null : swap(a.canonicalUrl),
+            faqs: swapJson(a.faqs),
+            quickFacts: swapJson(a.quickFacts),
+          },
+        });
+        relinked++;
+      }
+      for (const c of await tx.category.findMany({ where: { intro: { contains: FROM } }, select: { id: true, intro: true } })) {
+        await tx.category.update({ where: { id: c.id }, data: { intro: swap(c.intro ?? "") } });
+      }
+      for (const p of await tx.ticketProduct.findMany({ where: { articlePath: { startsWith: `${FROM}/` } }, select: { id: true, articlePath: true } })) {
+        await tx.ticketProduct.update({ where: { id: p.id }, data: { articlePath: swap(p.articlePath!) } });
+      }
+    },
+    { timeout: 120_000, maxWait: 20_000 },
+  );
+  console.log(`• Tours section moved to /${TO}/: ${moved} articles moved, ${relinked} articles relinked`);
+}
+
 async function main() {
+  await moveToursSection();
   await seedCategories();
   const author = await seedAuthor();
   await seedAffiliateLinks();

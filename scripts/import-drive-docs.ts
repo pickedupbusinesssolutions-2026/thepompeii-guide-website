@@ -13,7 +13,7 @@
  *   - "Quick answer:" → the short-answer box; "… at a Glance" table → Quick facts
  *   - "Top Tickets" boxes and GetYourGuide widgets → product-card blocks rendered from Admin → Tickets & tours
  *   - GetYourGuide product links → /go/p/<product>/ (sponsored, click-counted)
- *   - links to /tours/… → our /pompeii-tickets/… and /pompeii-tours/… URLs; links to pages that don't exist yet are unlinked
+ *   - links to /tours/… → our /pompeii-tickets/… and /tours/… URLs; links to pages that don't exist yet are unlinked
  *   - "Frequently Asked Questions" → FAQ block (+ FAQPage schema); "Related Guides" → related articles
  */
 import fs from "node:fs";
@@ -30,11 +30,11 @@ import { BEYOND } from "../prisma/content/beyond";
 import { TICKETS_TOURS } from "../prisma/content/tickets-tours";
 import { CATEGORIES } from "../prisma/content/categories";
 
-type Category = "pompeii-tickets" | "pompeii-tours" | "plan-your-visit" | "what-to-see";
+type Category = "pompeii-tickets" | "tours" | "plan-your-visit" | "what-to-see";
 type Target = { category: Category; slug: string; date: string; featured?: boolean };
 
 /** Drive folder (sub-folder of the export directory) for each category. */
-const FOLDER: Record<Category, string> = { "pompeii-tickets": "tickets", "pompeii-tours": "tickets", "plan-your-visit": "plan", "what-to-see": "see" };
+const FOLDER: Record<Category, string> = { "pompeii-tickets": "tickets", "tours": "tickets", "plan-your-visit": "plan", "what-to-see": "see" };
 
 /** Export file name (without .html) → where the article lives on this site. */
 const DOCS: Record<string, Target> = {
@@ -75,18 +75,18 @@ const DOCS: Record<string, Target> = {
   "skip-the-line": { category: "pompeii-tickets", slug: "skip-the-line", date: "2026-11-19" },
   "free-entry-discounts": { category: "pompeii-tickets", slug: "free-entry-discounts", date: "2026-11-19" },
   "entry-ticket-audio-guide": { category: "pompeii-tickets", slug: "entry-ticket-audio-guide", date: "2026-11-17" },
-  "best-tours-compared": { category: "pompeii-tours", slug: "best-pompeii-tours", date: "2026-11-21", featured: true },
-  "guided-tour-archaeologist": { category: "pompeii-tours", slug: "guided-tour", date: "2026-11-17", featured: true },
-  "small-group-tour": { category: "pompeii-tours", slug: "small-group-tour", date: "2026-11-20" },
-  "private-tour": { category: "pompeii-tours", slug: "private-tour", date: "2026-11-21" },
-  "private-family-tour": { category: "pompeii-tours", slug: "private-family-tour", date: "2026-11-21" },
-  "villa-mysteries-tour": { category: "pompeii-tours", slug: "pompeii-and-villa-of-mysteries-tour", date: "2026-11-21" },
-  "pompeii-herculaneum-tour": { category: "pompeii-tours", slug: "pompeii-herculaneum-tour", date: "2026-11-21" },
-  "vesuvius-from-naples": { category: "pompeii-tours", slug: "pompeii-from-naples", date: "2026-11-21" },
-  "vesuvius-from-sorrento": { category: "pompeii-tours", slug: "pompeii-from-sorrento", date: "2026-11-21" },
-  "day-trip-rome-vesuvius": { category: "pompeii-tours", slug: "pompeii-from-rome", date: "2026-11-21" },
-  "tour-from-amalfi-coast": { category: "pompeii-tours", slug: "pompeii-from-amalfi-coast", date: "2026-11-21" },
-  "tour-from-positano": { category: "pompeii-tours", slug: "pompeii-from-positano", date: "2026-11-21" },
+  "best-tours-compared": { category: "tours", slug: "best-pompeii-tours", date: "2026-11-21", featured: true },
+  "guided-tour-archaeologist": { category: "tours", slug: "guided-tour", date: "2026-11-17", featured: true },
+  "small-group-tour": { category: "tours", slug: "small-group-tour", date: "2026-11-20" },
+  "private-tour": { category: "tours", slug: "private-tour", date: "2026-11-21" },
+  "private-family-tour": { category: "tours", slug: "private-family-tour", date: "2026-11-21" },
+  "villa-mysteries-tour": { category: "tours", slug: "pompeii-and-villa-of-mysteries-tour", date: "2026-11-21" },
+  "pompeii-herculaneum-tour": { category: "tours", slug: "pompeii-herculaneum-tour", date: "2026-11-21" },
+  "vesuvius-from-naples": { category: "tours", slug: "pompeii-from-naples", date: "2026-11-21" },
+  "vesuvius-from-sorrento": { category: "tours", slug: "pompeii-from-sorrento", date: "2026-11-21" },
+  "day-trip-rome-vesuvius": { category: "tours", slug: "pompeii-from-rome", date: "2026-11-21" },
+  "tour-from-amalfi-coast": { category: "tours", slug: "pompeii-from-amalfi-coast", date: "2026-11-21" },
+  "tour-from-positano": { category: "tours", slug: "pompeii-from-positano", date: "2026-11-21" },
 };
 
 /**
@@ -95,10 +95,10 @@ const DOCS: Record<string, Target> = {
  */
 const REPLACED_BY: Record<string, string> = {
   "/pompeii-tickets/official-tickets/": "/pompeii-tickets/how-to-buy-tickets/",
-  "/pompeii-tickets/guided-tours/": "/pompeii-tours/guided-tour/",
-  "/pompeii-tours/guided-tours/": "/pompeii-tours/guided-tour/",
-  "/pompeii-tours/private-tours/": "/pompeii-tours/private-tour/",
-  "/pompeii-tours/family-tours/": "/pompeii-tours/private-family-tour/",
+  "/pompeii-tickets/guided-tours/": "/tours/guided-tour/",
+  "/tours/guided-tours/": "/tours/guided-tour/",
+  "/tours/private-tours/": "/tours/private-tour/",
+  "/tours/family-tours/": "/tours/private-family-tour/",
   "/travel-guide/from-naples/": "/plan-your-visit/naples-to-pompeii/",
   "/travel-guide/from-rome/": "/plan-your-visit/rome-to-pompeii/",
   "/travel-guide/from-sorrento/": "/plan-your-visit/sorrento-to-pompeii/",
@@ -368,7 +368,7 @@ const contentHash = (s: string) => createHash("sha256").update(s).digest("hex").
 function main() {
   const dir = process.argv[2];
   if (!dir || !fs.existsSync(dir)) throw new Error("Usage: npx tsx scripts/import-drive-docs.ts <folder-containing-tickets-plan-see>");
-  const order: Category[] = ["pompeii-tickets", "pompeii-tours", "plan-your-visit", "what-to-see"];
+  const order: Category[] = ["pompeii-tickets", "tours", "plan-your-visit", "what-to-see"];
   const entries = Object.entries(DOCS).sort(([, a], [, b]) => order.indexOf(a.category) - order.indexOf(b.category));
   const fileOf = (key: string, t: Target) => path.join(dir, FOLDER[t.category], `${key}.html`);
 

@@ -32,7 +32,7 @@ ${tip("The villas outside Pompeii are often much quieter than the main site. Vil
     related: ["pompeii-and-herculaneum", "pompeii-day-trips", "pompeii-tickets/how-to-buy-tickets"],
   },
   {
-    category: "pompeii-tours",
+    category: "tours",
     slug: "night-tours",
     title: "Pompeii at Night: Evening Openings and Night Tours",
     excerpt: "What to know about evening visits to Pompeii: how seasonal night openings and events work, what they include and how to find current dates.",

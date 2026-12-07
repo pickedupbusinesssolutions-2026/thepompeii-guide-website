@@ -80,7 +80,7 @@ export async function getProductsForBlocks(slugs: string[]) {
   return slugs.map((s) => bySlug.get(s)).filter((p): p is TicketCardData => !!p);
 }
 
-/** The product whose own guide is this article (e.g. the guided tour on /pompeii-tours/guided-tour/). */
+/** The product whose own guide is this article (e.g. the guided tour on /tours/guided-tour/). */
 export async function getProductForArticle(path: string) {
   const all = await getPublishedProducts();
   return all.find((p) => p.articlePath === path) ?? null;
