@@ -10,8 +10,7 @@ export function Header() {
     <header className="sticky top-0 z-40 border-b border-line bg-ivory">
       <div className="bg-ink text-[0.78rem] text-ivory/80">
         <p className="container-site truncate py-1.5 text-center sm:text-left">
-          <span className="sm:hidden">Independent guide — not the official park website</span>
-          <span className="hidden sm:inline">Independent visitor guide — not the official website of Pompeii Archaeological Park.</span>
+          Independent visitor guide of Pompeii Archaeological Park.
         </p>
       </div>
       <div className="container-site flex h-16 items-center justify-between gap-4 xl:h-[4.5rem]">
