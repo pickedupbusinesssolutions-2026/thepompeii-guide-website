@@ -153,6 +153,7 @@ export const HUBS: Record<string, Hub> = {
 
   /* ─────────────────────────────── Plan your visit ─────────────────────────────── */
   "plan-your-visit": {
+    image: { src: "/images/hubs/plan-your-visit-basilica.webp", alt: "Columns of the Basilica in Pompeii with bronze statues standing in the ruins" },
     seoTitle: "Plan Your Visit to Pompeii 2026: Hours, Getting There & Tips",
     seoDescription:
       "Plan your Pompeii visit for 2026: opening hours and last entry, trains from Naples and Sorrento, the three entrances, how long to stay and first-timer tips.",
