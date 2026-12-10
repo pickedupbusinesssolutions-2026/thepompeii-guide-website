@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ENTRY_TICKET_BOOKING, SITE } from "@/lib/site";
 import { directBooking, getBookingUrls } from "@/lib/tickets/booking-urls";
-import { getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
+import { getArticlesByPaths, getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
+import { BEFORE_YOU_BOOK, ESSENTIALS, HOME_FACTS, IN_BRIEF, TICKET_CHOICES } from "@/lib/content/home";
+import { FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import DRIVE_ARTICLES from "../../../prisma/content/drive-articles.json";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -20,10 +22,10 @@ import { HeroArt } from "@/components/home/HeroArt";
 export const revalidate = 3600;
 
 export const metadata: Metadata = buildMetadata({
-  title: "The Pompeii Guide — Tickets, Tours & How to Visit Pompeii",
+  title: "Pompeii Tickets, Tours & Visitor Guide 2026 | The Pompeii Guide",
   absoluteTitle: true,
   description:
-    "Plan your visit to Pompeii with an independent guide: how tickets and tours work, opening hours, getting there from Naples, Rome and Sorrento, and the sights not to miss.",
+    "Plan your Pompeii visit for 2026: compare tickets from €20 and guided tours with an archaeologist, opening hours, getting there and the sights not to miss.",
   path: "/",
 });
 
@@ -36,22 +38,32 @@ const HOME_FAQ_PICKS: [slug: string, question: string][] = [
   ["skip-the-line", "Do you really skip the line at Pompeii?"],
   ["best-pompeii-tours", "Do Pompeii tours include the entry ticket?"],
   ["how-to-buy-tickets", "Are Pompeii tickets refundable?"],
+  ["opening-hours", "What time does Pompeii open? "],
+  ["how-long-to-spend", "How long should you spend at Pompeii? "],
+  ["how-to-get-there", "What is the easiest way to get to Pompeii? "],
+  ["best-time-to-visit", "When is the best time to visit Pompeii? "],
 ];
+
+const HOME_GUIDE_PATHS = [...new Set([...TICKET_CHOICES.map((c) => c.path), ...ESSENTIALS.map((e) => e.path)])];
 
 function homeFaqs(): FaqItem[] {
   const docs = DRIVE_ARTICLES as { slug: string; faqs?: FaqItem[] }[];
-  return HOME_FAQ_PICKS.map(([slug, q]) => docs.find((d) => d.slug === slug)?.faqs?.find((f) => f.q === q)).filter((f): f is FaqItem => !!f);
+  return HOME_FAQ_PICKS.map(([slug, q]) => docs.find((d) => d.slug === slug)?.faqs?.find((f) => f.q.trim() === q.trim()))
+    .filter((f): f is FaqItem => !!f)
+    .map((f) => ({ q: f.q.trim(), a: f.a.trim() }));
 }
 
 export default async function HomePage() {
   const findTickets = directBooking(ENTRY_TICKET_BOOKING, await getBookingUrls());
-  const [featured, planning, sights, products, settings] = await Promise.all([
+  const [featured, sights, products, settings, guides] = await Promise.all([
     getFeatured(5),
-    getCategoryPreview("plan-your-visit", 3),
     getCategoryPreview("what-to-see", 6),
     getPublishedProducts(),
     getSettings(),
+    getArticlesByPaths(HOME_GUIDE_PATHS),
   ]);
+  const choices = TICKET_CHOICES.filter((c) => guides.has(c.path));
+  const essentials = ESSENTIALS.filter((e) => guides.has(e.path));
   const [lead, ...restFeatured] = featured;
   const faqs = homeFaqs();
   const listed = products.filter((p) => p.featured && p.articlePath);
@@ -73,19 +85,26 @@ export default async function HomePage() {
       <section className="relative overflow-hidden bg-pompeian text-ivory">
         <div className="container-site grid items-center gap-8 py-14 sm:py-20 lg:grid-cols-[1.05fr_1fr] lg:py-24">
           <div className="relative z-10">
-            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-ivory/75">The Pompeii Guide</p>
-            <h1 className="mt-4 text-[2.6rem] font-semibold leading-[1.04] tracking-tight text-ivory sm:text-6xl lg:text-[4.3rem]">
-              Explore Pompeii with confidence.
+            <p className="text-xs font-semibold uppercase tracking-[0.32em] text-ivory/75">Pompeii, Italy · Independent visitor guide</p>
+            <h1 className="mt-4 text-[2.5rem] font-semibold leading-[1.04] tracking-tight text-ivory sm:text-[3.4rem] lg:text-[3.9rem]">
+              Pompeii Tickets, Tours &amp; Visitor Guide 2026
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ivory/85 sm:text-xl">
-              Tickets, tours, travel advice and everything you need to plan your visit — written by editors who care about getting the details right.
+              Walk the streets of the Roman city Vesuvius buried in AD 79. Compare skip-the-line tickets and tours with an archaeologist, then plan the practical side — opening hours, the right train, the best entrance and how long to stay.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <Link href="/what-to-see/" className="btn bg-ivory text-ink hover:bg-white">Explore Pompeii</Link>
-              <a href={findTickets} rel="sponsored nofollow noopener" target="_blank" className="btn-light">Find tickets</a>
+              <a href={findTickets} rel="sponsored nofollow noopener" target="_blank" className="btn bg-ivory text-ink hover:bg-white">Find tickets</a>
+              <Link href="/plan-your-visit/" className="btn-light">Plan your visit</Link>
             </div>
           </div>
           <HeroArt className="-mb-14 w-full max-w-[36rem] justify-self-end text-ivory/90 sm:-mb-20 lg:-mb-24" />
+        </div>
+      </section>
+
+      {/* ───────────── Quick facts ───────────── */}
+      <section aria-label="Pompeii at a glance" className="border-b border-line bg-parchment/70">
+        <div className="container-site py-8">
+          <FactGrid facts={HOME_FACTS} />
         </div>
       </section>
 
@@ -107,15 +126,53 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ───────────── Planning your visit ───────────── */}
-      <section aria-labelledby="plan" className="container-site py-16 sm:py-20">
-        <SectionHeading id="plan" eyebrow="Plan your visit" title="Planning Your Pompeii Visit" intro="Hours, transport and timing — the practical decisions that shape a good day at Pompeii." href="/plan-your-visit/" linkLabel="All planning guides" />
-        <div className="grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">
-          {planning.map((a) => (
-            <ArticleCard key={a.id} article={a} />
-          ))}
+      {/* ───────────── Which ticket? ───────────── */}
+      {choices.length > 0 && (
+        <section aria-labelledby="which-ticket" className="container-site py-16 sm:py-20">
+          <SectionHeading id="which-ticket" eyebrow="Choosing a ticket" title="Which Pompeii ticket is right for you?" intro="Six ways to visit, from the €20 official ticket to a private archaeologist. Prices are the lowest adult rates for 2026." href="/tickets-and-tours/" linkLabel="Compare side by side" />
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {choices.map((c) => (
+              <li key={c.name} className="flex flex-col rounded-[4px] border border-line bg-paper p-6">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h3 className="font-serif text-[1.2rem] font-semibold leading-snug text-ink">{c.name}</h3>
+                  <p className="shrink-0 text-right leading-none">
+                    <span className="block text-[0.7rem] font-semibold uppercase tracking-[0.1em] text-ink-muted">From</span>
+                    <span className="font-serif text-[1.5rem] font-semibold text-pompeian">{c.price}</span>
+                    {c.unit && <span className="block text-[0.72rem] text-ink-muted">{c.unit}</span>}
+                  </p>
+                </div>
+                <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-ink-soft">{c.text}</p>
+                <p className="mt-4 border-t border-line pt-3 text-[0.85rem] text-ink-soft"><span className="font-semibold text-ink">Best for:</span> {c.bestFor}</p>
+                <Link href={toHref(c.path)} className="mt-3 text-[0.9rem] font-semibold text-pompeian hover:underline">{c.linkLabel} <span aria-hidden="true">→</span></Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {/* ───────────── Planning essentials ───────────── */}
+      <section aria-labelledby="plan" className="border-y border-line bg-paper">
+        <div className="container-site py-16 sm:py-20">
+          <SectionHeading id="plan" eyebrow="Plan your visit" title="Planning your Pompeii visit: the essentials" intro="The six practical things that decide how good your day is. Each one links to the full guide." href="/plan-your-visit/" linkLabel="All planning guides" />
+          <ul className="grid gap-px overflow-hidden rounded-[4px] bg-line sm:grid-cols-2 lg:grid-cols-3">
+            {essentials.map((e) => (
+              <li key={e.title} className="bg-paper">
+                <Link href={toHref(e.path)} className="group flex h-full flex-col p-6 hover:bg-white">
+                  <span className="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-pompeian">{e.title}</span>
+                  <span className="mt-1.5 font-serif text-[1.35rem] font-semibold leading-snug text-ink group-hover:text-pompeian">{e.fact}</span>
+                  <span className="mt-2 flex-1 text-[0.95rem] leading-relaxed text-ink-soft">{e.text}</span>
+                  <span className="mt-4 text-[0.88rem] font-semibold text-pompeian">Read the guide <span aria-hidden="true">→</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
+
+      {/* ───────────── Before you book ───────────── */}
+      <div className="container-site py-16 sm:py-20">
+        <HubBlockView block={BEFORE_YOU_BOOK} />
+      </div>
 
       {/* ───────────── What to see ───────────── */}
       <section aria-labelledby="what-to-see" className="bg-ink py-16 text-ivory sm:py-20">
@@ -144,10 +201,36 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* ───────────── Pompeii in brief ───────────── */}
+      <section aria-labelledby="in-brief" className="container-site py-16 sm:py-20">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+          <div>
+            <p className="eyebrow">Background</p>
+            <h2 id="in-brief" className="mt-1 text-[1.75rem] font-semibold leading-tight sm:text-[2.1rem]">{IN_BRIEF.title}</h2>
+            {IN_BRIEF.paragraphs.map((p, i) => (
+              <p key={i} className="mt-4 max-w-prose text-[1.05rem] leading-relaxed text-ink-soft">{p}</p>
+            ))}
+            <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[0.95rem]">
+              {IN_BRIEF.links.map((l) => (
+                <Link key={l.href} href={l.href} className="link">{l.label}</Link>
+              ))}
+            </p>
+          </div>
+          <dl className="self-start divide-y divide-line rounded-[4px] border border-line bg-paper">
+            {IN_BRIEF.facts.map((f) => (
+              <div key={f.label} className="flex items-baseline justify-between gap-4 px-5 py-4">
+                <dt className="text-[0.78rem] font-bold uppercase tracking-[0.12em] text-ink-muted">{f.label}</dt>
+                <dd className="text-right font-serif text-[1.1rem] font-semibold text-ink">{f.value}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      </section>
+
       {/* ───────────── Travel guides (most read) ───────────── */}
       {lead && (
         <section aria-labelledby="popular-guides" className="container-site py-16 sm:py-20">
-          <SectionHeading id="popular-guides" eyebrow="Travel guides" title="Pompeii Travel Guides" intro="Our most-read guides: getting there, tours, Vesuvius and the questions visitors ask before they go." href="/travel-guide/" linkLabel="All travel guides" />
+          <SectionHeading id="popular-guides" className="border-t-0" eyebrow="Travel guides" title="Pompeii Travel Guides" intro="Our most-read guides: getting there, tours, Vesuvius and the questions visitors ask before they go." href="/travel-guide/" linkLabel="All travel guides" />
           <div className="grid gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
             <div className="md:col-span-2 lg:row-span-2">
               <ArticleCard article={lead} variant="lead" />
@@ -164,15 +247,16 @@ export default async function HomePage() {
         <section className="border-t border-line bg-parchment/60">
           <div className="container-site grid gap-x-12 pb-16 sm:pb-20 lg:grid-cols-[18rem_minmax(0,1fr)]">
             <div className="pt-14">
-              <p className="eyebrow">Before you book</p>
-              <p className="mt-2 text-[1.02rem] leading-relaxed text-ink-soft">Short answers from our ticket and tour guides. Follow the links for the full detail.</p>
+              <p className="eyebrow">Quick answers</p>
+              <p className="mt-2 text-[1.02rem] leading-relaxed text-ink-soft">Short answers on tickets, tours, hours and getting there, taken from our full guides.</p>
               <p className="mt-4 flex flex-col items-start gap-2 text-[0.95rem]">
                 <Link href="/pompeii-tickets/ticket-prices/" className="link">Pompeii ticket prices</Link>
                 <Link href="/pompeii-tickets/how-to-buy-tickets/" className="link">How to buy tickets</Link>
                 <Link href="/tours/best-pompeii-tours/" className="link">Best Pompeii tours</Link>
+                <Link href="/plan-your-visit/faqs/" className="link">All Pompeii FAQs</Link>
               </p>
             </div>
-            <FAQ items={faqs} title="Pompeii tickets & tours: FAQs" collapsible />
+            <FAQ items={faqs} title="Frequently asked questions about visiting Pompeii" collapsible />
           </div>
         </section>
       )}

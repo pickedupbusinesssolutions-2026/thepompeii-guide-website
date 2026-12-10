@@ -21,7 +21,8 @@ export const ENTRY_TICKET_BOOKING = "/book/entry-ticket-audio-guide/";
 /** The header's "Find tickets" button (desktop and mobile menu): GetYourGuide's Pompeii page. */
 export const HEADER_FIND_TICKETS = "https://www.getyourguide.com/en-gb/pompeii-archaeological-site-l685/?partner_id=M17SZQL&cmp=pompeii-menu-button";
 /** `href` is the section page; a menu without one (Tickets) only opens its list of booking links. */
-export type NavItem = { label: string; href?: string; children?: NavChild[] };
+/** `bookHref` on a menu without a section page (Tickets): its label goes straight to that booking page. */
+export type NavItem = { label: string; href?: string; bookHref?: string; children?: NavChild[] };
 
 /**
  * Categories with no section page of their own: their articles stay published, but /{slug}/ redirects to
@@ -34,6 +35,7 @@ export const HEADER_HIDDEN = new Set(["/travel-guide/", "/pompeii-and-beyond/"])
 export const MAIN_NAV: NavItem[] = [
   {
     label: "Tickets",
+    bookHref: HEADER_FIND_TICKETS,
     children: [
       { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", bookHref: ENTRY_TICKET_BOOKING, description: "Express and Plus tickets, 2026 prices" },
       { label: "How to buy tickets", href: "/pompeii-tickets/how-to-buy-tickets/", bookHref: ENTRY_TICKET_BOOKING, description: "Official site, ticket offices and booking ahead" },

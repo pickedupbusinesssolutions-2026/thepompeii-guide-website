@@ -45,6 +45,13 @@ export async function getCategoryArticles(categoryId: string, page: number) {
   return { items, total, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
+/** Published articles by path (any section), for the guide lists on section pages. Missing or unpublished paths are skipped. */
+export const getArticlesByPaths = cache(async (paths: readonly string[]) => {
+  if (!paths.length) return new Map<string, ArticleCardData>();
+  const rows = await db.article.findMany({ where: { ...visibleWhere(), path: { in: [...paths] } }, select: cardSelect });
+  return new Map(rows.map((r) => [r.path, r]));
+});
+
 export const articleInclude = {
   category: true,
   author: true,

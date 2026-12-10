@@ -100,6 +100,20 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                   {item.label}
                 </Link>
               )}
+              {!item.href && item.bookHref && (
+                <a
+                  href={item.bookHref}
+                  rel="sponsored nofollow noopener"
+                  target="_blank"
+                  className={cn(
+                    "flex h-[4.5rem] items-center whitespace-nowrap pl-3 pr-1 text-[0.95rem] font-semibold transition-colors hover:text-pompeian",
+                    isOpen ? "text-pompeian" : "text-ink-soft",
+                  )}
+                >
+                  {item.label}
+                  <span className="sr-only"> (opens the booking page in a new tab)</span>
+                </a>
+              )}
               {item.children && (
                 <>
                   <button
@@ -109,20 +123,20 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                     type="button"
                     aria-expanded={isOpen}
                     aria-controls={panelId}
-                    aria-label={item.href ? `${item.label} menu` : undefined}
+                    aria-label={item.href || item.bookHref ? `${item.label} menu` : undefined}
                     onClick={() => {
                       cancelClose();
                       const justHovered = Date.now() - hoverOpenedAt.current < 600;
                       setOpen(isOpen && !justHovered ? null : i);
                     }}
                     className={cn(
-                      item.href
+                      item.href || item.bookHref
                         ? "mr-1 grid h-8 w-6 place-items-center rounded-sm transition-colors hover:text-pompeian"
                         : "flex h-[4.5rem] items-center gap-1.5 whitespace-nowrap pl-3 pr-2 text-[0.95rem] font-semibold transition-colors hover:text-pompeian",
-                      isOpen || current ? "text-pompeian" : item.href ? "text-ink-muted" : "text-ink-soft",
+                      isOpen || current ? "text-pompeian" : item.href || item.bookHref ? "text-ink-muted" : "text-ink-soft",
                     )}
                   >
-                    {!item.href && item.label}
+                    {!item.href && !item.bookHref && item.label}
                     <svg viewBox="0 0 12 12" className={cn("h-3 w-3 transition-transform duration-150", isOpen && "rotate-180")} fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                       <path d="m2.5 4.5 3.5 3.5 3.5-3.5" strokeLinecap="round" strokeLinejoin="round" />
                     </svg>

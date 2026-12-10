@@ -2,11 +2,13 @@ import { variantAt } from "@/lib/images/variants";
 import type { Metadata } from "next";
 import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
-import { CATEGORY_CTA, HUBLESS_CATEGORIES, RESERVED_SLUGS, SITE } from "@/lib/site";
-import { getAffiliateMap, getArticleByPath, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
+import { CATEGORY_CTA, ENTRY_TICKET_BOOKING, HUBLESS_CATEGORIES, RESERVED_SLUGS, SITE } from "@/lib/site";
+import { HUBS } from "@/lib/content/hubs";
+import { HubView } from "@/components/hub/HubView";
+import { getAffiliateMap, getArticleByPath, getArticlesByPaths, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderIntroHtml } from "@/lib/content/render";
 import { getPublishedProducts } from "@/lib/tickets/queries";
-import { getBookingUrls } from "@/lib/tickets/booking-urls";
+import { directBooking, getBookingUrls } from "@/lib/tickets/booking-urls";
 import { buildArticleProps, readFaqs } from "@/lib/content/article-props";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { articleSchema, breadcrumbSchema, faqSchema, graph, itemListSchema, pompeiiPlaceNode, webPageSchema } from "@/lib/seo/schema";
@@ -82,6 +84,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     const c = r.category;
     const base = toHref(c.slug);
     const href = r.page > 1 ? `${base}page/${r.page}/` : base;
+    const hub = HUBS[c.slug];
+    if (hub && r.page === 1) {
+      return buildMetadata({ title: hub.seoTitle, absoluteTitle: true, description: hub.seoDescription, path: href, image: c.imageUrl, section: c.navLabel || c.name });
+    }
     return buildMetadata({
       title: r.page > 1 ? `${c.seoTitle || c.name} — page ${r.page}` : c.seoTitle || `${c.name}: ${SITE.shortName}`,
       absoluteTitle: !!c.seoTitle && r.page === 1,
@@ -135,6 +141,40 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
       { name: c.navLabel || c.name, href: toHref(c.slug) },
       ...(r.page > 1 ? [{ name: `Page ${r.page}`, href: `${toHref(c.slug)}page/${r.page}/` }] : []),
     ];
+    const hub = HUBS[c.slug];
+    if (hub && r.page === 1) {
+      const groupPaths = hub.groups.flatMap((g) => g.guides.map((x) => x.path));
+      const grouped = await getArticlesByPaths(groupPaths);
+      const listed = groupPaths.flatMap((p) => (grouped.has(p) ? [grouped.get(p)!] : []));
+      const others = items.filter((i) => !grouped.has(i.path));
+      return (
+        <>
+          <JsonLd
+            data={graph(
+              webPageSchema({ name: hub.h1, description: hub.seoDescription, href: crumbs[crumbs.length - 1].href, type: "CollectionPage" }),
+              breadcrumbSchema(crumbs),
+              itemListSchema([...listed, ...others].map((i) => ({ name: i.title, href: toHref(i.path) }))),
+              hub.faqs.length > 0 && faqSchema(hub.faqs),
+            )}
+          />
+          <HubView
+            hub={hub}
+            category={c}
+            crumbs={crumbs}
+            grouped={grouped}
+            others={others}
+            total={total}
+            pages={pages}
+            products={products}
+            showAllProducts={c.slug === "tours"}
+            booking={{
+              primary: { label: "Book an entry ticket", href: directBooking(ENTRY_TICKET_BOOKING, bookUrls) },
+              secondary: { label: "Book a guided tour", href: directBooking("/book/guided-tour/", bookUrls) },
+            }}
+          />
+        </>
+      );
+    }
     return (
       <>
         <JsonLd
