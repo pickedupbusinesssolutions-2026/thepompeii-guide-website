@@ -34,6 +34,7 @@
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;
     scroll-padding-top: 5.5rem;
+    scroll-behavior: smooth;
   }
   body {
     @apply bg-ivory font-sans text-ink antialiased;

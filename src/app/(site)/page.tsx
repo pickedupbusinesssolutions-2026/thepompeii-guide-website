@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ENTRY_TICKET_BOOKING, SITE } from "@/lib/site";
-import { directBooking, getBookingUrls } from "@/lib/tickets/booking-urls";
+import { SITE } from "@/lib/site";
 import { getArticlesByPaths, getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
 import { BEFORE_YOU_BOOK, ESSENTIALS, HOME_FACTS, IN_BRIEF, TICKET_CHOICES } from "@/lib/content/home";
 import { FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
@@ -54,7 +53,6 @@ function homeFaqs(): FaqItem[] {
 }
 
 export default async function HomePage() {
-  const findTickets = directBooking(ENTRY_TICKET_BOOKING, await getBookingUrls());
   const [featured, sights, products, settings, guides] = await Promise.all([
     getFeatured(5),
     getCategoryPreview("what-to-see", 6),
@@ -93,8 +91,8 @@ export default async function HomePage() {
               Walk the streets of the Roman city Vesuvius buried in AD 79. Compare skip-the-line tickets and tours with an archaeologist, then plan the practical side — opening hours, the right train, the best entrance and how long to stay.
             </p>
             <div className="mt-9 flex flex-wrap gap-3">
-              <a href={findTickets} rel="sponsored nofollow noopener" target="_blank" className="btn bg-ivory text-ink hover:bg-white">Find tickets</a>
-              <Link href="/plan-your-visit/" className="btn-light">Plan your visit</Link>
+              <a href={products.length > 0 ? "#tickets" : "#choose-ticket"} className="btn bg-ivory text-ink hover:bg-white">Find tickets</a>
+              <a href="#planning" className="btn-light">Plan your visit</a>
             </div>
           </div>
           <HeroArt className="-mb-14 w-full max-w-[36rem] justify-self-end text-ivory/90 sm:-mb-20 lg:-mb-24" />
@@ -110,7 +108,7 @@ export default async function HomePage() {
 
       {/* ───────────── Top tickets & tours ───────────── */}
       {products.length > 0 && (
-        <section aria-labelledby="top-tickets" className="border-b border-line bg-paper">
+        <section id="tickets" aria-labelledby="top-tickets" className="scroll-mt-24 border-b border-line bg-paper">
           <div className="container-site py-16 sm:py-20">
             <div className="mb-8 max-w-2xl">
               <p className="eyebrow">Tickets &amp; tours</p>
@@ -128,7 +126,7 @@ export default async function HomePage() {
 
       {/* ───────────── Which ticket? ───────────── */}
       {choices.length > 0 && (
-        <section aria-labelledby="which-ticket" className="container-site py-16 sm:py-20">
+        <section id="choose-ticket" aria-labelledby="which-ticket" className="scroll-mt-24 container-site py-16 sm:py-20">
           <SectionHeading id="which-ticket" eyebrow="Choosing a ticket" title="Which Pompeii ticket is right for you?" intro="Six ways to visit, from the €20 official ticket to a private archaeologist. Prices are the lowest adult rates for 2026." href="/tickets-and-tours/" linkLabel="Compare side by side" />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {choices.map((c) => (
@@ -151,7 +149,7 @@ export default async function HomePage() {
       )}
 
       {/* ───────────── Planning essentials ───────────── */}
-      <section aria-labelledby="plan" className="border-y border-line bg-paper">
+      <section id="planning" aria-labelledby="plan" className="scroll-mt-24 border-y border-line bg-paper">
         <div className="container-site py-16 sm:py-20">
           <SectionHeading id="plan" eyebrow="Plan your visit" title="Planning your Pompeii visit: the essentials" intro="The six practical things that decide how good your day is. Each one links to the full guide." href="/plan-your-visit/" linkLabel="All planning guides" />
           <ul className="grid gap-px overflow-hidden rounded-[4px] bg-line sm:grid-cols-2 lg:grid-cols-3">
