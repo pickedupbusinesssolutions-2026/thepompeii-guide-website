@@ -28,6 +28,8 @@ export type Hub = {
   faqTitle: string;
   faqs: HubFaq[];
   related: { href: string; title: string; text: string }[];
+  /** Header photo (used when no Category image URL is set in Admin). */
+  image?: { src: string; alt: string };
 };
 
 const RELATED = {
@@ -42,6 +44,7 @@ const RELATED = {
 export const HUBS: Record<string, Hub> = {
   /* ─────────────────────────────── Tours ─────────────────────────────── */
   tours: {
+    image: { src: "/images/hubs/tours-temple-of-jupiter-vesuvius.webp", alt: "Temple of Jupiter in the Forum of Pompeii with Mount Vesuvius behind" },
     seoTitle: "Pompeii Tours 2026: Guided, Private & Day Trips Compared",
     seoDescription:
       "Compare Pompeii tours for 2026: 2-hour guided tours with an archaeologist from €49, private and family guides, and day trips with Vesuvius from Naples and Rome.",
@@ -273,6 +276,7 @@ export const HUBS: Record<string, Hub> = {
 
   /* ─────────────────────────────── What to see ─────────────────────────────── */
   "what-to-see": {
+    image: { src: "/images/hubs/what-to-see-pompeii-ruins.webp", alt: "View over the excavated houses and streets of Pompeii towards the Porta Marina gate" },
     seoTitle: "What to See in Pompeii: Top Sights & Highlights (2026 Guide)",
     seoDescription:
       "The top sights in Pompeii explained: the Forum, Villa of the Mysteries, House of the Faun, amphitheatre, Lupanar and plaster casts, and how to fit them in.",

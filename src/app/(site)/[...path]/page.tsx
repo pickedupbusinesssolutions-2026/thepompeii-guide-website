@@ -86,7 +86,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
     const href = r.page > 1 ? `${base}page/${r.page}/` : base;
     const hub = HUBS[c.slug];
     if (hub && r.page === 1) {
-      return buildMetadata({ title: hub.seoTitle, absoluteTitle: true, description: hub.seoDescription, path: href, image: c.imageUrl, section: c.navLabel || c.name });
+      return buildMetadata({ title: hub.seoTitle, absoluteTitle: true, description: hub.seoDescription, path: href, image: c.imageUrl ?? hub.image?.src, section: c.navLabel || c.name });
     }
     return buildMetadata({
       title: r.page > 1 ? `${c.seoTitle || c.name} — page ${r.page}` : c.seoTitle || `${c.name}: ${SITE.shortName}`,

@@ -42,6 +42,7 @@ export function HubView({
 }) {
   const label = category.navLabel || category.name;
   const base = toHref(category.slug);
+  const photo = category.imageUrl ? { src: category.imageUrl, alt: category.imageAlt || hub.h1 } : hub.image;
   const jump = hub.groups.filter((g) => g.guides.some((x) => grouped.has(x.path)));
 
   return (
@@ -69,8 +70,8 @@ export function HubView({
             </div>
             {/* Section photo (Admin → Categories → Category image URL); the section's drawing until one is set. */}
             <div className="relative aspect-[4/3] overflow-hidden rounded-[10px] bg-parchment shadow-[0_10px_30px_-12px_rgba(0,0,0,0.25)]">
-              {category.imageUrl ? (
-                <Photo src={category.imageUrl} alt={category.imageAlt || hub.h1} sizes="(min-width: 1024px) 560px, calc(100vw - 2rem)" priority fill className="object-cover" />
+              {photo ? (
+                <Photo src={photo.src} alt={photo.alt} sizes="(min-width: 1024px) 560px, calc(100vw - 2rem)" priority fill className="object-cover" />
               ) : (
                 <Cover category={category.slug} label={label} size="lg" className="h-full w-full" />
               )}
