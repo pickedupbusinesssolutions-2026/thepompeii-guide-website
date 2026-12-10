@@ -3,7 +3,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { getArticlesByPaths, getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
 import { BEFORE_YOU_BOOK, ESSENTIALS, HOME_FACTS, IN_BRIEF, TICKET_CHOICES } from "@/lib/content/home";
-import { FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
+import { CardImage, FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import DRIVE_ARTICLES from "../../../prisma/content/drive-articles.json";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -130,7 +130,9 @@ export default async function HomePage() {
           <SectionHeading id="which-ticket" eyebrow="Choosing a ticket" title="Which Pompeii ticket is right for you?" intro="Six ways to visit, from the €20 official ticket to a private archaeologist. Prices are the lowest adult rates for 2026." href="/tickets-and-tours/" linkLabel="Compare side by side" />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {choices.map((c) => (
-              <li key={c.name} className="flex flex-col rounded-[4px] border border-line bg-paper p-6">
+              <li key={c.name} className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-paper">
+                <Link href={toHref(c.path)} tabIndex={-1} aria-hidden="true"><CardImage article={guides.get(c.path)!} /></Link>
+                <div className="flex flex-1 flex-col p-6">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-serif text-[1.2rem] font-semibold leading-snug text-ink">{c.name}</h3>
                   <p className="shrink-0 text-right leading-none">
@@ -142,6 +144,7 @@ export default async function HomePage() {
                 <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-ink-soft">{c.text}</p>
                 <p className="mt-4 border-t border-line pt-3 text-[0.85rem] text-ink-soft"><span className="font-semibold text-ink">Best for:</span> {c.bestFor}</p>
                 <Link href={toHref(c.path)} className="mt-3 text-[0.9rem] font-semibold text-pompeian hover:underline">{c.linkLabel} <span aria-hidden="true">→</span></Link>
+                </div>
               </li>
             ))}
           </ul>
@@ -152,14 +155,17 @@ export default async function HomePage() {
       <section id="planning" aria-labelledby="plan" className="scroll-mt-24 border-y border-line bg-paper">
         <div className="container-site py-16 sm:py-20">
           <SectionHeading id="plan" eyebrow="Plan your visit" title="Planning your Pompeii visit: the essentials" intro="The six practical things that decide how good your day is. Each one links to the full guide." href="/plan-your-visit/" linkLabel="All planning guides" />
-          <ul className="grid gap-px overflow-hidden rounded-[4px] bg-line sm:grid-cols-2 lg:grid-cols-3">
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {essentials.map((e) => (
-              <li key={e.title} className="bg-paper">
-                <Link href={toHref(e.path)} className="group flex h-full flex-col p-6 hover:bg-white">
+              <li key={e.title}>
+                <Link href={toHref(e.path)} className="group flex h-full flex-col overflow-hidden rounded-[4px] border border-line bg-paper transition-colors hover:border-pompeian/50 hover:bg-white">
+                  <CardImage article={guides.get(e.path)!} />
+                  <span className="flex flex-1 flex-col p-6">
                   <span className="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-pompeian">{e.title}</span>
                   <span className="mt-1.5 font-serif text-[1.35rem] font-semibold leading-snug text-ink group-hover:text-pompeian">{e.fact}</span>
                   <span className="mt-2 flex-1 text-[0.95rem] leading-relaxed text-ink-soft">{e.text}</span>
                   <span className="mt-4 text-[0.88rem] font-semibold text-pompeian">Read the guide <span aria-hidden="true">→</span></span>
+                  </span>
                 </Link>
               </li>
             ))}

@@ -410,3 +410,40 @@ export function BookingBand({
     </section>
   );
 }
+
+/** Photo strip at the top of a card: the article's thumbnail or main photo, or the section drawing. */
+export function CardImage({
+  article,
+  className,
+}: {
+  article: ArticleCardData;
+  className?: string;
+}) {
+  const img = article.thumbnailUrl || article.featuredImageUrl;
+  const cat = article.category.navLabel || article.category.name;
+  return (
+    <div
+      className={cn(
+        "relative aspect-[3/2] overflow-hidden bg-parchment",
+        className,
+      )}
+    >
+      {img ? (
+        <Photo
+          src={img}
+          alt={article.featuredImageAlt || ""}
+          fill
+          sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+        />
+      ) : (
+        <Cover
+          category={article.category.slug}
+          label={cat}
+          size="md"
+          className="h-full w-full"
+        />
+      )}
+    </div>
+  );
+}
