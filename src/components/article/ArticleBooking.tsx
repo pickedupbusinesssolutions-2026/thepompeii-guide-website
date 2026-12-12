@@ -57,7 +57,7 @@ export function BookingBar({ product: p }: { product: TicketCardData }) {
   return (
     <>
       <div className="h-20 sm:h-24" aria-hidden="true" />
-      <div className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 py-2.5 shadow-[0_-4px_16px_rgba(29,25,21,0.08)] backdrop-blur sm:py-3">
+      <div data-sticky-cta className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper/95 py-2.5 shadow-[0_-4px_16px_rgba(29,25,21,0.08)] backdrop-blur sm:py-3">
         <div className="container-site flex items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-[0.8rem] font-semibold text-ink sm:text-[0.95rem]">{p.title}</p>

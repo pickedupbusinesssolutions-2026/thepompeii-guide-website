@@ -63,17 +63,44 @@ export function Analytics() {
         </>
       )}
       {choice === null && (
-        <div role="dialog" aria-label="Analytics cookies" className="fixed inset-x-3 bottom-3 z-50 mx-auto max-w-xl border border-line bg-paper p-4 shadow-[0_10px_40px_-10px_rgba(0,0,0,0.35)] sm:inset-x-auto sm:right-4">
-          <p className="text-sm leading-relaxed text-ink-soft">
-            May we use Google Analytics cookies to understand which guides are useful? No advertising cookies are set.{" "}
-            <Link href="/privacy-policy/" className="font-semibold underline">Privacy policy</Link>
-          </p>
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => setChoice("granted")} className="btn-primary !min-h-10 text-sm">Accept analytics</button>
-            <button type="button" onClick={() => setChoice("denied")} className="btn-secondary !min-h-10 text-sm">Decline</button>
-          </div>
-        </div>
+        <ConsentBar pathname={pathname} />
       )}
     </>
+  );
+}
+
+/**
+ * Slim bar along the bottom edge: it doesn't cover the page, and Accept and Decline carry equal weight.
+ * On articles it sits just above the sticky booking bar, so "Check availability" stays visible.
+ */
+function ConsentBar({ pathname }: { pathname: string }) {
+  const [offset, setOffset] = useState(0);
+  useEffect(() => {
+    // The observer fires once straight away, then whenever the page or the booking bar changes size.
+    const update = () => setOffset(document.querySelector<HTMLElement>("[data-sticky-cta]")?.offsetHeight ?? 0);
+    const ro = new ResizeObserver(update);
+    ro.observe(document.body);
+    const cta = document.querySelector<HTMLElement>("[data-sticky-cta]");
+    if (cta) ro.observe(cta);
+    return () => ro.disconnect();
+  }, [pathname]);
+
+  return (
+    <div role="region" aria-label="Analytics cookies" style={{ bottom: offset }} className="fixed inset-x-0 z-50 border-t border-ivory/15 bg-ink text-ivory shadow-[0_-6px_20px_-12px_rgba(0,0,0,0.5)]">
+      <div className="container-site flex items-center gap-3 py-2 sm:gap-4 sm:py-2.5">
+        <p className="min-w-0 flex-1 text-[0.8rem] leading-snug text-ivory/85 sm:text-[0.85rem]">
+          We use Google Analytics cookies to see which guides help. No ad cookies.{" "}
+          <Link href="/privacy-policy/" className="font-semibold text-ivory underline underline-offset-2">Privacy</Link>
+        </p>
+        <div className="flex shrink-0 gap-2">
+          <button type="button" onClick={() => setChoice("denied")} className="min-h-9 rounded-sm border border-ivory/40 px-3 text-[0.82rem] font-semibold text-ivory hover:border-ivory hover:bg-ivory/10">
+            Decline
+          </button>
+          <button type="button" onClick={() => setChoice("granted")} className="min-h-9 rounded-sm border border-ivory bg-ivory px-3 text-[0.82rem] font-semibold text-ink hover:bg-white">
+            Accept
+          </button>
+        </div>
+      </div>
+    </div>
   );
 }
