@@ -71,7 +71,7 @@ export default async function HomePage() {
       <JsonLd
         data={graph(
           websiteSchema(),
-          organizationSchema(settings.socials),
+          organizationSchema(settings.socials, { email: settings.contactEmail, legalName: settings.legalName, legalAddress: settings.legalAddress }),
           webPageSchema({ name: SITE.name, description: SITE.description, href: "/" }),
           pompeiiPlaceNode(),
           listed.length > 0 && { ...itemListSchema(listed.map((p) => ({ name: p.title, href: toHref(p.articlePath!) }))), name: "Top Pompeii Tickets & Tours" },

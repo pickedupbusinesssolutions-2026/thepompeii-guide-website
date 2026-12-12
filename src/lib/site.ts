@@ -130,7 +130,7 @@ export const FOOTER_ABOUT: NavChild[] = [
 export const RESERVED_SLUGS = new Set([
   "admin", "api", "login", "logout", "search", "go", "og", "uploads", "images", "icons", "authors", "page",
   "about", "contact", "editorial-policy", "privacy-policy", "terms-and-conditions", "affiliate-disclosure",
-  "sitemap.xml", "robots.txt", "rss.xml", "favicon.ico", "_next",
+  "sitemap.xml", "robots.txt", "rss.xml", "llms.txt", "md", "favicon.ico", "_next",
 ]);
 
 export const PAGE_SIZE = 24;

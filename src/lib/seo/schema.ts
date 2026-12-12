@@ -9,13 +9,21 @@ import { absoluteUrl, stripHtml } from "@/lib/utils";
 const ORG_ID = `${SITE.url}/#organization`;
 const SITE_ID = `${SITE.url}/#website`;
 
-export function organizationSchema(socials: { url: string }[] = []) {
+/** Contact details come from Admin → Settings; a field left empty there is left out, never guessed. */
+export function organizationSchema(socials: { url: string }[] = [], contact: { email?: string; legalName?: string; legalAddress?: string } = {}) {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
     name: SITE.name,
+    ...(contact.legalName && { legalName: contact.legalName }),
     url: `${SITE.url}/`,
+    description: SITE.description,
     logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg") },
+    ...(contact.email && {
+      email: contact.email,
+      contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: contact.email, url: absoluteUrl("/contact/"), availableLanguage: ["English"] },
+    }),
+    ...(contact.legalAddress && { address: contact.legalAddress }),
     ...(socials.length && { sameAs: socials.map((s) => s.url) }),
   };
 }

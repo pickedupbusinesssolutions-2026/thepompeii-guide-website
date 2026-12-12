@@ -20,6 +20,11 @@ export async function Footer() {
           <p className="mt-4 max-w-xs text-sm leading-relaxed text-ivory/70">
             An independent, editorially-led guide to visiting Pompeii — tickets, tours, practical planning and the stories behind the ruins.
           </p>
+          {settings.contactEmail && (
+            <p className="mt-3 text-sm">
+              <a href={`mailto:${settings.contactEmail}`} className="text-ivory/80 underline-offset-2 hover:text-ivory hover:underline">{settings.contactEmail}</a>
+            </p>
+          )}
         </div>
 
         {columns.map((col) => (

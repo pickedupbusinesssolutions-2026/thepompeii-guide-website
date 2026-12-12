@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE, verifySession } from "@/lib/auth/session";
 import { isSitePublic } from "@/lib/site-mode";
+import { RESERVED_SLUGS } from "@/lib/site";
 
 /**
  * 1. /admin: no valid signed cookie → login page. Pages and server actions check again against the database (lib/auth/guard.ts).
@@ -27,13 +28,40 @@ export async function proxy(req: NextRequest) {
     return res;
   }
 
-  if (isSitePublic()) return NextResponse.next();
+  if (isSitePublic()) return agentAware(req);
   if (session || OPEN.some((re) => re.test(pathname))) return privateHeaders(NextResponse.next());
 
   const url = req.nextUrl.clone();
   url.pathname = "/coming-soon/";
   url.search = "";
   return privateHeaders(NextResponse.rewrite(url));
+}
+
+/** Content pages that also have a Markdown version: the homepage, the comparison page, sections and articles. */
+function markdownPath(pathname: string): string | null {
+  if (!/^\/([\w-]+\/)*$/.test(pathname)) return null; // page URLs end in "/" and have no file extension
+  const first = pathname.split("/")[1];
+  if (first && RESERVED_SLUGS.has(first)) return null;
+  return `/md${pathname}`;
+}
+
+/**
+ * For AI agents: a page requested with `Accept: text/markdown` gets its Markdown version (same URL, so links keep
+ * working), and every content page advertises that version and /llms.txt in a Link header (RFC 8288).
+ */
+function agentAware(req: NextRequest) {
+  const md = req.method === "GET" || req.method === "HEAD" ? markdownPath(req.nextUrl.pathname) : null;
+  if (!md) return NextResponse.next();
+  const accept = req.headers.get("accept") ?? "";
+  if (/text\/markdown/i.test(accept) && !/^\s*text\/html/i.test(accept)) {
+    const url = req.nextUrl.clone();
+    url.pathname = md;
+    return NextResponse.rewrite(url);
+  }
+  const res = NextResponse.next();
+  res.headers.set("Link", `<${md}>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"; type="text/plain"`);
+  res.headers.set("Vary", "Accept");
+  return res;
 }
 
 function privateHeaders(res: NextResponse) {
