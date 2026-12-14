@@ -48,9 +48,27 @@ export async function getCategoryArticles(categoryId: string, page: number) {
 /** Published articles by path (any section), for the guide lists on section pages. Missing or unpublished paths are skipped. */
 export const getArticlesByPaths = cache(async (paths: readonly string[]) => {
   if (!paths.length) return new Map<string, ArticleCardData>();
-  const rows = await db.article.findMany({ where: { ...visibleWhere(), path: { in: [...paths] } }, select: cardSelect });
-  return new Map(rows.map((r) => [r.path, r]));
+  const current = await currentPaths(paths);
+  const rows = await db.article.findMany({ where: { ...visibleWhere(), path: { in: [...new Set(current.values())] } }, select: cardSelect });
+  const byPath = new Map(rows.map((r) => [r.path, r]));
+  // Keyed by the path that was asked for, so lists written with an article's old path still find it.
+  const out = new Map<string, ArticleCardData>();
+  for (const p of paths) {
+    const a = byPath.get(current.get(p) ?? p);
+    if (a) out.set(p, a);
+  }
+  return out;
 });
+
+/**
+ * Where each path lives now: an article moved to another section in Admin keeps a redirect from its old path
+ * (kept one hop deep by the admin), so code that lists articles by path keeps working after a move.
+ */
+export async function currentPaths(paths: readonly string[]) {
+  const moved = paths.length ? await db.redirect.findMany({ where: { fromPath: { in: [...paths] } }, select: { fromPath: true, toPath: true } }) : [];
+  const to = new Map(moved.map((r) => [r.fromPath, r.toPath]));
+  return new Map(paths.map((p) => [p, to.get(p) ?? p]));
+}
 
 export const articleInclude = {
   category: true,

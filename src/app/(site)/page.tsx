@@ -131,7 +131,7 @@ export default async function HomePage() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {choices.map((c) => (
               <li key={c.name} className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-paper">
-                <Link href={toHref(c.path)} tabIndex={-1} aria-hidden="true"><CardImage article={guides.get(c.path)!} /></Link>
+                <Link href={toHref(guides.get(c.path)!.path)} tabIndex={-1} aria-hidden="true"><CardImage article={guides.get(c.path)!} /></Link>
                 <div className="flex flex-1 flex-col p-6">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="font-serif text-[1.2rem] font-semibold leading-snug text-ink">{c.name}</h3>
@@ -143,7 +143,7 @@ export default async function HomePage() {
                 </div>
                 <p className="mt-3 flex-1 text-[0.95rem] leading-relaxed text-ink-soft">{c.text}</p>
                 <p className="mt-4 border-t border-line pt-3 text-[0.85rem] text-ink-soft"><span className="font-semibold text-ink">Best for:</span> {c.bestFor}</p>
-                <Link href={toHref(c.path)} className="mt-3 text-[0.9rem] font-semibold text-pompeian hover:underline">{c.linkLabel} <span aria-hidden="true">→</span></Link>
+                <Link href={toHref(guides.get(c.path)!.path)} className="mt-3 text-[0.9rem] font-semibold text-pompeian hover:underline">{c.linkLabel} <span aria-hidden="true">→</span></Link>
                 </div>
               </li>
             ))}
@@ -158,7 +158,7 @@ export default async function HomePage() {
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {essentials.map((e) => (
               <li key={e.title}>
-                <Link href={toHref(e.path)} className="group flex h-full flex-col overflow-hidden rounded-[4px] border border-line bg-paper transition-colors hover:border-pompeian/50 hover:bg-white">
+                <Link href={toHref(guides.get(e.path)!.path)} className="group flex h-full flex-col overflow-hidden rounded-[4px] border border-line bg-paper transition-colors hover:border-pompeian/50 hover:bg-white">
                   <CardImage article={guides.get(e.path)!} />
                   <span className="flex flex-1 flex-col p-6">
                   <span className="text-[0.7rem] font-bold uppercase tracking-[0.14em] text-pompeian">{e.title}</span>

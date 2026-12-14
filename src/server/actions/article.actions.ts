@@ -19,6 +19,8 @@ async function recordMove(tx: Prisma.TransactionClient, fromPath: string, toPath
   await tx.redirect.updateMany({ where: { toPath: fromPath }, data: { toPath } });
   await tx.redirect.upsert({ where: { fromPath }, create: { fromPath, toPath }, update: { toPath } });
   await tx.redirect.deleteMany({ where: { fromPath: toPath } });
+  // Ticket products linked to this guide follow it (their photo and booking box come from the guide).
+  await tx.ticketProduct.updateMany({ where: { articlePath: fromPath }, data: { articlePath: toPath } });
 }
 
 const jsonOrNull = <T,>(list: T[]) => (list.length ? (list as Prisma.InputJsonValue) : Prisma.DbNull);

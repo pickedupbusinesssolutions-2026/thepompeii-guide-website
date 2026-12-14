@@ -3,7 +3,7 @@ import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { isSafeAffiliateUrl, productGoHref } from "@/lib/tickets/meta";
-import { visibleWhere } from "@/lib/content/queries";
+import { currentPaths, visibleWhere } from "@/lib/content/queries";
 import { variantAt } from "@/lib/images/variants";
 
 export const ticketCardSelect = {
@@ -56,7 +56,10 @@ function toCard({ affiliateUrl, inclusions, ...p }: Row): TicketCardData {
 const order: Prisma.TicketProductOrderByWithRelationInput[] = [{ displayOrder: "asc" }, { title: "asc" }];
 
 export const getPublishedProducts = cache(async () => {
-  const rows = await db.ticketProduct.findMany({ where: { published: true }, select: ticketCardSelect, orderBy: order });
+  const found = await db.ticketProduct.findMany({ where: { published: true }, select: ticketCardSelect, orderBy: order });
+  // A guide moved to another section in Admin: follow it to its new path (photo, links, booking box).
+  const moved = await currentPaths(found.flatMap((r) => (r.articlePath ? [r.articlePath] : [])));
+  const rows = found.map((r) => (r.articlePath ? { ...r, articlePath: moved.get(r.articlePath) ?? r.articlePath } : r));
   // A product without its own photo shows its guide article's featured photo (Admin → Article photos), not the drawing.
   const paths = rows.filter((r) => !r.imageUrl && r.articlePath).map((r) => r.articlePath!);
   const photos = paths.length
