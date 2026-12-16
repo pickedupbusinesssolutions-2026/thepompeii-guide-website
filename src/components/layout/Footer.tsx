@@ -70,7 +70,6 @@ export async function Footer() {
             {settings.socials.map((s) => (
               <a key={s.url} href={s.url} rel="noopener me" target="_blank" className="hover:text-ivory">{s.label}</a>
             ))}
-            <a href="/rss.xml" className="hover:text-ivory">RSS</a>
             <Link href="/search/" className="hover:text-ivory">Search</Link>
           </div>
         </div>

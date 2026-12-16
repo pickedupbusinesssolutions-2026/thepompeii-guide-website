@@ -14,7 +14,6 @@ import { ArticleCard } from "@/components/article/ArticleCard";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { FAQ, type FaqItem } from "@/components/article/FAQ";
 import { TicketExplorer } from "@/components/tickets/TicketExplorer";
-import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 import { NewsletterBox } from "@/components/content/NewsletterBox";
 import { HeroArt } from "@/components/home/HeroArt";
 
@@ -118,7 +117,6 @@ export default async function HomePage() {
             <TicketExplorer products={products} />
             <div className="mt-10 flex flex-col items-center gap-4 text-center">
               <Link href="/tickets-and-tours/" className="btn-secondary min-w-[16rem]">View All Pompeii Tickets &amp; Tours</Link>
-              <AffiliateNote className="max-w-2xl" />
             </div>
           </div>
         </section>

@@ -7,7 +7,6 @@ import { Pagination } from "@/components/ui/Pagination";
 import { AffiliateCTA } from "@/components/affiliate/AffiliateCTA";
 import type { TicketCardData } from "@/lib/tickets/queries";
 import { TicketExplorer } from "@/components/tickets/TicketExplorer";
-import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 
 export function CategoryView({
   category,
@@ -71,7 +70,6 @@ export function CategoryView({
               <Link href="/tickets-and-tours/" className="shrink-0 text-sm font-semibold text-pompeian hover:underline">Compare all side by side →</Link>
             </div>
             <TicketExplorer products={products} showEverything={showAllProducts} />
-            <AffiliateNote className="mt-6 max-w-3xl" />
           </section>
         )}
 

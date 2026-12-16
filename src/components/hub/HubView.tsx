@@ -7,7 +7,6 @@ import { Breadcrumbs, type Crumb } from "@/components/navigation/Breadcrumbs";
 import { ArticleCard } from "@/components/article/ArticleCard";
 import { FAQ } from "@/components/article/FAQ";
 import { TicketExplorer } from "@/components/tickets/TicketExplorer";
-import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 import { Photo } from "@/components/ui/Photo";
 import { Cover } from "@/components/ui/Cover";
 import { BookingBand, FactGrid, GuideGroup, HubBlockView, RelatedHubs } from "@/components/hub/HubBlocks";
@@ -107,7 +106,6 @@ export function HubView({
               <Link href="/tickets-and-tours/" className="shrink-0 text-sm font-semibold text-pompeian hover:underline">Compare all side by side →</Link>
             </div>
             <TicketExplorer products={products} showEverything={showAllProducts} />
-            <AffiliateNote className="mt-6 max-w-3xl" />
           </section>
         )}
 

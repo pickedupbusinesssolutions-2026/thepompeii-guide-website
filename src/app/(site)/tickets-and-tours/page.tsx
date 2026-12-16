@@ -7,7 +7,6 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
 import { TicketExplorer } from "@/components/tickets/TicketExplorer";
 import { TicketComparisonTable } from "@/components/tickets/TicketComparisonTable";
-import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 
 export const revalidate = 3600;
 
@@ -59,7 +58,6 @@ export default async function TicketsAndToursPage() {
       <div className="container-site py-12 sm:py-14">
         <h2 className="sr-only">All Pompeii tickets and tours</h2>
         <TicketExplorer products={products} showEverything />
-        <AffiliateNote className="mt-8 max-w-3xl" />
 
         <section aria-labelledby="compare" className="mt-16 sm:mt-20">
           <h2 id="compare" className="mb-6 text-[1.75rem] font-semibold leading-tight sm:text-[2.1rem]">Side-by-side comparison</h2>
