@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { FOOTER_ABOUT, MAIN_NAV } from "@/lib/site";
+import { getLiveLink, liveNav } from "@/lib/content/live-links";
 import { getSettings } from "@/lib/content/queries";
 import { getBookingUrls, withDirectBooking } from "@/lib/tickets/booking-urls";
 import { Logo } from "@/components/layout/Logo";
@@ -7,7 +8,7 @@ import { Logo } from "@/components/layout/Logo";
 export async function Footer() {
   const settings = await getSettings();
   const year = new Date().getFullYear();
-  const columns = withDirectBooking(MAIN_NAV.slice(0, 5), await getBookingUrls());
+  const columns = withDirectBooking(liveNav(MAIN_NAV, await getLiveLink()), await getBookingUrls());
 
   return (
     <footer className="mt-auto bg-ink text-ivory/80">
@@ -54,9 +55,6 @@ export async function Footer() {
                 <Link href={l.href} className="hover:text-ivory hover:underline">{l.label}</Link>
               </li>
             ))}
-            <li>
-              <Link href="/pompeii-and-beyond/" className="hover:text-ivory hover:underline">Pompeii &amp; Beyond</Link>
-            </li>
           </ul>
         </nav>
       </div>

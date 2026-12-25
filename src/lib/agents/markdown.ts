@@ -3,7 +3,10 @@ import TurndownService from "turndown";
 import { gfm } from "turndown-plugin-gfm";
 import { db } from "@/lib/db";
 import { SITE, HUBLESS_CATEGORIES, FOOTER_ABOUT } from "@/lib/site";
-import { HUBS } from "@/lib/content/hubs";
+import { HUBS, type HubBlock } from "@/lib/content/hubs";
+import { getLiveLink, liveHub } from "@/lib/content/live-links";
+import { TICKET_BLOCKS, TICKET_GUIDES } from "@/lib/content/tickets-page";
+import { getTicketFaqs } from "@/lib/content/ticket-faqs";
 import { ESSENTIALS, HOME_FACTS, IN_BRIEF, TICKET_CHOICES } from "@/lib/content/home";
 import { getAffiliateMap, getArticleByPath, getArticlesByPaths, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderArticleHtml } from "@/lib/content/render";
@@ -76,8 +79,8 @@ export async function homeMarkdown() {
     `## Pompeii at a glance\n\n${factsMd(HOME_FACTS)}`,
     await productsMd(6),
     choices.length &&
-      `## Which Pompeii ticket is right for you?\n\n${choices.map((c) => `- **${c.name}** — from ${c.price}${c.unit ? ` ${c.unit}` : ""}. ${c.text} Best for: ${c.bestFor}. ${link(c.linkLabel, toHref(c.path))}`).join("\n")}`,
-    essentials.length && `## Planning essentials\n\n${essentials.map((e) => `- **${e.title}: ${e.fact}.** ${e.text} ${link("Read the guide", toHref(e.path))}`).join("\n")}`,
+      `## Which Pompeii ticket is right for you?\n\n${choices.map((c) => `- **${c.name}** — from ${c.price}${c.unit ? ` ${c.unit}` : ""}. ${c.text} Best for: ${c.bestFor}. ${link(c.linkLabel, toHref(guides.get(c.path)!.path))}`).join("\n")}`,
+    essentials.length && `## Planning essentials\n\n${essentials.map((e) => `- **${e.title}: ${e.fact}.** ${e.text} ${link("Read the guide", toHref(guides.get(e.path)!.path))}`).join("\n")}`,
     `## ${IN_BRIEF.title}\n\n${IN_BRIEF.paragraphs.join("\n\n")}\n\n${factsMd(IN_BRIEF.facts)}`,
     `## Sections of the guide\n\n${await sectionsList()}`,
     footer(),
@@ -94,10 +97,18 @@ async function sectionsList() {
   ].join("\n");
 }
 
+function blockMd(b: HubBlock) {
+  const head = `## ${b.title}${b.intro ? `\n\n${b.intro}` : ""}`;
+  if (b.kind === "tips") return `${head}\n\n${b.items.map((t) => `- **${t.title}.** ${t.text}${t.href ? ` ${link(t.linkLabel || "Read more", t.href)}` : ""}`).join("\n")}`;
+  if (b.kind === "steps") return `${head}\n\n${b.items.map((s) => `- **${s.time}:** ${s.text}`).join("\n")}${b.note ? `\n\n${b.note}` : ""}`;
+  const row = (r: string[]) => `| ${r.map((x) => x.replace(/\|/g, "\\|")).join(" | ")} |`;
+  return `${head}\n\n${row(b.head)}\n${row(b.head.map(() => "---"))}\n${b.rows.map(row).join("\n")}${b.note ? `\n\n${b.note}` : ""}`;
+}
+
 async function categoryMarkdown(slug: string) {
   const c = await getCategoryBySlug(slug);
   if (!c || HUBLESS_CATEGORIES[c.slug]) return null;
-  const hub = HUBS[c.slug];
+  const hub = HUBS[c.slug] && liveHub(HUBS[c.slug], await getLiveLink());
   const { items } = await getCategoryArticles(c.id, 1);
   const label = c.navLabel || c.name;
   if (!hub) {
@@ -106,15 +117,9 @@ async function categoryMarkdown(slug: string) {
       .join("\n\n");
   }
   const grouped = await getArticlesByPaths(hub.groups.flatMap((g) => g.guides.map((x) => x.path)));
-  const inGroups = new Set(grouped.keys());
+  const inGroups = new Set([...grouped.values()].map((a) => a.path));
   const others = items.filter((a) => !inGroups.has(a.path));
-  const blocks = [...(hub.blocksBefore ?? []), ...hub.blocks].map((b) => {
-    const head = `## ${b.title}${b.intro ? `\n\n${b.intro}` : ""}`;
-    if (b.kind === "tips") return `${head}\n\n${b.items.map((t) => `- **${t.title}.** ${t.text}${t.href ? ` ${link(t.linkLabel || "Read more", t.href)}` : ""}`).join("\n")}`;
-    if (b.kind === "steps") return `${head}\n\n${b.items.map((s) => `- **${s.time}:** ${s.text}`).join("\n")}${b.note ? `\n\n${b.note}` : ""}`;
-    const row = (r: string[]) => `| ${r.map((x) => x.replace(/\|/g, "\\|")).join(" | ")} |`;
-    return `${head}\n\n${row(b.head)}\n${row(b.head.map(() => "---"))}\n${b.rows.map(row).join("\n")}${b.note ? `\n\n${b.note}` : ""}`;
-  });
+  const blocks = [...(hub.blocksBefore ?? []), ...hub.blocks].map(blockMd);
   return [
     `# ${hub.h1}`,
     hub.lead,
@@ -123,7 +128,7 @@ async function categoryMarkdown(slug: string) {
     ...hub.groups
       .map((g) => {
         const list = g.guides.filter((x) => grouped.has(x.path));
-        return list.length ? `## ${g.title}${g.intro ? `\n\n${g.intro}` : ""}\n\n${list.map((x) => `- ${link(grouped.get(x.path)!.title, toHref(x.path))}: ${x.blurb}`).join("\n")}` : "";
+        return list.length ? `## ${g.title}${g.intro ? `\n\n${g.intro}` : ""}\n\n${list.map((x) => `- ${link(grouped.get(x.path)!.title, toHref(grouped.get(x.path)!.path))}: ${x.blurb}`).join("\n")}` : "";
       })
       .filter(Boolean),
     ...blocks,
@@ -166,7 +171,10 @@ export async function pageMarkdown(segments: string[]) {
   let clean = segments.filter(Boolean);
   if (!clean.length) return withPageCampaign(await homeMarkdown(), "home");
   if (clean.length === 1 && clean[0] === "tickets-and-tours") {
-    return withPageCampaign([`# Compare Pompeii Tickets & Tours`, await productsMd(), footer()].filter(Boolean).join("\n\n"), campaignSuffix("/tickets-and-tours/"));
+    const [guides, faqs] = await Promise.all([getArticlesByPaths(TICKET_GUIDES.guides.map((g) => g.path)), getTicketFaqs()]);
+    const list = TICKET_GUIDES.guides.flatMap((g) => (guides.has(g.path) ? [`- ${link(guides.get(g.path)!.title, toHref(guides.get(g.path)!.path))}: ${g.blurb}`] : []));
+    const md = ["# Pompeii Tickets 2026: Prices, Types & Tours Compared", await productsMd(), ...TICKET_BLOCKS.map(blockMd), list.length ? `## ${TICKET_GUIDES.title}\n\n${list.join("\n")}` : "", faqMd(faqs), footer()];
+    return withPageCampaign(md.filter(Boolean).join("\n\n"), campaignSuffix("/tickets-and-tours/"));
   }
   if (clean.length === 3 && clean[1] === "page") clean = [clean[0]]; // a section's page 2, 3… → the section
   if (clean.length === 1) {

@@ -6,6 +6,7 @@ import { getBookingUrls } from "@/lib/tickets/booking-urls";
 import { getProductForArticle, getProductsForBlocks, getPublishedProducts, type TicketCardData } from "@/lib/tickets/queries";
 import type { ArticleViewProps } from "@/components/article/ArticleView";
 import type { Crumb } from "@/components/navigation/Breadcrumbs";
+import { HUBLESS_CATEGORIES } from "@/lib/site";
 import { toHref } from "@/lib/utils";
 
 type Json = unknown;
@@ -18,7 +19,7 @@ export const readSources = (v: Json) =>
   asList(v, (x) => (x.title && typeof x.url === "string" && /^https?:\/\//.test(x.url) ? { title: String(x.title), url: x.url, note: x.note ? String(x.note) : undefined } : null));
 
 export function articleCrumbs(a: Pick<FullArticle, "title" | "path" | "rootLevel" | "category">): Crumb[] {
-  const crumbs: Crumb[] = [{ name: "Home", href: "/" }, { name: a.category.navLabel || a.category.name, href: toHref(a.category.slug) }];
+  const crumbs: Crumb[] = [{ name: "Home", href: "/" }, { name: a.category.navLabel || a.category.name, href: HUBLESS_CATEGORIES[a.category.slug] ?? toHref(a.category.slug) }];
   crumbs.push({ name: a.title, href: toHref(a.path) });
   return crumbs;
 }

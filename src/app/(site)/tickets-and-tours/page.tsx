@@ -1,31 +1,35 @@
-import Link from "next/link";
 import { buildMetadata } from "@/lib/seo/metadata";
-import { breadcrumbSchema, graph, itemListSchema, webPageSchema } from "@/lib/seo/schema";
+import { breadcrumbSchema, faqSchema, graph, itemListSchema, webPageSchema } from "@/lib/seo/schema";
+import { getArticlesByPaths } from "@/lib/content/queries";
+import { TICKET_BLOCKS, TICKET_GUIDES } from "@/lib/content/tickets-page";
+import { getTicketFaqs } from "@/lib/content/ticket-faqs";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import { toHref } from "@/lib/utils";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { Breadcrumbs } from "@/components/navigation/Breadcrumbs";
+import { FAQ } from "@/components/article/FAQ";
+import { GuideGroup, HubBlockView } from "@/components/hub/HubBlocks";
+import { AffiliateNote } from "@/components/tickets/AffiliateNote";
 import { TicketExplorer } from "@/components/tickets/TicketExplorer";
 import { TicketComparisonTable } from "@/components/tickets/TicketComparisonTable";
 
 export const revalidate = 3600;
 
 const PATH = "/tickets-and-tours/";
-const TITLE = "Pompeii Tickets & Tours Compared";
+const TITLE = "Pompeii Tickets 2026: Prices, Types & Tours Compared";
 const DESCRIPTION =
-  "Compare every Pompeii ticket and tour we recommend — entry tickets with audio guide, guided and private tours, Herculaneum combos and day trips from Naples, Sorrento, Rome and the Amalfi Coast.";
+  "Pompeii tickets for 2026: official prices from €20, Express vs Plus, where to buy, and every entry ticket and guided tour we recommend compared side by side.";
 
-export const metadata = buildMetadata({ title: TITLE, description: DESCRIPTION, path: PATH });
+export const metadata = buildMetadata({ title: TITLE, absoluteTitle: true, description: DESCRIPTION, path: PATH });
 
-const GUIDES = [
-  { href: "/pompeii-tickets/ticket-prices/", label: "Pompeii ticket prices" },
-  { href: "/pompeii-tickets/how-to-buy-tickets/", label: "How to buy Pompeii tickets" },
-  { href: "/pompeii-tickets/skip-the-line/", label: "Skip-the-line tickets explained" },
-  { href: "/tours/best-pompeii-tours/", label: "The best Pompeii tours" },
+const JUMPS = [
+  { href: "#compare-options", label: "Tickets & tours" },
+  ...TICKET_BLOCKS.map((b) => ({ href: `#${b.id}`, label: b.title.replace(" 2026", "").replace(/^Official Pompeii/, "Official") })),
+  { href: "#faq", label: "FAQs" },
 ];
 
 export default async function TicketsAndToursPage() {
-  const products = await getPublishedProducts();
+  const [products, guides, faqs] = await Promise.all([getPublishedProducts(), getArticlesByPaths(TICKET_GUIDES.guides.map((g) => g.path)), getTicketFaqs()]);
   const crumbs = [
     { name: "Home", href: "/" },
     { name: "Tickets & tours", href: PATH },
@@ -39,6 +43,7 @@ export default async function TicketsAndToursPage() {
           webPageSchema({ name: TITLE, description: DESCRIPTION, href: PATH, type: "CollectionPage" }),
           breadcrumbSchema(crumbs),
           listed.length > 0 && { ...itemListSchema(listed.map((p) => ({ name: p.title, href: toHref(p.articlePath!) }))), name: TITLE },
+          faqs.length > 0 && faqSchema(faqs),
         )}
       />
 
@@ -49,39 +54,45 @@ export default async function TicketsAndToursPage() {
             <p className="eyebrow">Tickets &amp; tours</p>
             <h1 className="mt-3 text-[2.3rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl">{TITLE}</h1>
             <p className="mt-5 text-[1.12rem] leading-relaxed text-ink-soft sm:text-xl">
-              Every option below includes Pompeii entry. Filter by the kind of visit you want, open a card for our full guide to that experience, or check live availability with the booking partner.
+              Official Pompeii tickets cost €20 for the ancient city (Express) or €25 with the suburban villas (Plus). Add an audio guide or an archaeologist and you pay more, with entry already included. Compare your options here, then check availability for your date.
             </p>
+            <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2 text-[0.9rem]">
+              {JUMPS.filter((j) => j.href !== "#faq" || faqs.length > 0).map((j) => (
+                <a key={j.href} href={j.href} className="rounded-full border border-line bg-paper px-3 py-1 font-semibold text-ink-soft hover:border-pompeian hover:text-pompeian">
+                  {j.label}
+                </a>
+              ))}
+            </nav>
           </div>
         </div>
       </header>
 
       <div className="container-site py-12 sm:py-14">
-        <h2 className="sr-only">All Pompeii tickets and tours</h2>
+        <h2 id="compare-options" className="mb-2 scroll-mt-28 text-[1.6rem] font-semibold leading-tight sm:text-[1.9rem]">Pompeii tickets and tours to book</h2>
+        <p className="mb-7 max-w-2xl text-ink-soft">Every option below includes Pompeii entry. Filter by the kind of visit you want, or open a card for our full guide to it.</p>
         <TicketExplorer products={products} showEverything />
+        <AffiliateNote className="mt-8 max-w-3xl" />
+
+        <div className="mt-16 space-y-16 sm:mt-20 sm:space-y-20">
+          {TICKET_BLOCKS.map((b) => (
+            <HubBlockView key={b.id} block={b} />
+          ))}
+        </div>
 
         <section aria-labelledby="compare" className="mt-16 sm:mt-20">
           <h2 id="compare" className="mb-6 text-[1.75rem] font-semibold leading-tight sm:text-[2.1rem]">Side-by-side comparison</h2>
           <TicketComparisonTable products={products} caption="Pompeii tickets and tours at a glance" />
         </section>
 
-        <section aria-labelledby="ticket-guides" className="mt-16 grid gap-8 border-t border-line pt-10 lg:grid-cols-[1fr_1.4fr]">
-          <div>
-            <h2 id="ticket-guides" className="text-2xl font-semibold">Not sure which to choose?</h2>
-            <p className="mt-3 text-[1.02rem] leading-relaxed text-ink-soft">
-              Official tickets are also sold directly by the archaeological park. Our guides explain the ticket types, prices and when a tour is worth paying for.
-            </p>
+        <div className="mt-16 sm:mt-20">
+          <GuideGroup group={TICKET_GUIDES} articles={guides} />
+        </div>
+
+        {faqs.length > 0 && (
+          <div className="mt-16 max-w-3xl [&>section]:mt-0">
+            <FAQ items={faqs} title="Pompeii tickets: frequently asked questions" collapsible />
           </div>
-          <ul className="grid gap-px overflow-hidden border border-line bg-line sm:grid-cols-2">
-            {GUIDES.map((g) => (
-              <li key={g.href} className="bg-paper">
-                <Link href={g.href} className="group flex h-full items-center justify-between gap-4 p-5 font-serif text-[1.08rem] font-semibold hover:bg-ivory hover:text-pompeian">
-                  {g.label}
-                  <span aria-hidden="true" className="text-pompeian transition-transform group-hover:translate-x-1">→</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        )}
       </div>
     </>
   );

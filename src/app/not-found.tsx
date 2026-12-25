@@ -2,10 +2,12 @@ import Link from "next/link";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { MAIN_NAV } from "@/lib/site";
+import { getLiveLink, liveNav } from "@/lib/content/live-links";
 
 export const metadata = { title: "Page not found", robots: { index: false } };
 
-export default function NotFound() {
+export default async function NotFound() {
+  const nav = liveNav(MAIN_NAV, await getLiveLink());
   return (
     <>
       <Header />
@@ -19,7 +21,7 @@ export default function NotFound() {
           <button className="btn-primary min-h-12">Search</button>
         </form>
         <ul className="mt-10 flex flex-wrap gap-3">
-          {MAIN_NAV.flatMap((n) => (n.href ? [{ label: n.label, href: n.href }] : [])).map((n) => (
+          {nav.flatMap((n) => (n.href ? [{ label: n.label, href: n.href }] : [])).map((n) => (
             <li key={n.href}>
               <Link href={n.href} className="btn-secondary">{n.label}</Link>
             </li>

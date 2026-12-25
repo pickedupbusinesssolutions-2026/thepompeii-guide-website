@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SITE } from "@/lib/site";
 import { getArticlesByPaths, getCategoryPreview, getFeatured, getSettings } from "@/lib/content/queries";
 import { BEFORE_YOU_BOOK, ESSENTIALS, HOME_FACTS, IN_BRIEF, TICKET_CHOICES } from "@/lib/content/home";
+import { getLiveLink, liveBlock, liveList } from "@/lib/content/live-links";
 import { CardImage, FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import DRIVE_ARTICLES from "../../../prisma/content/drive-articles.json";
@@ -42,6 +43,13 @@ const HOME_FAQ_PICKS: [slug: string, question: string][] = [
   ["best-time-to-visit", "When is the best time to visit Pompeii? "],
 ];
 
+const FAQ_LINKS = [
+  { href: "/pompeii-tickets/ticket-prices/", label: "Pompeii ticket prices" },
+  { href: "/pompeii-tickets/how-to-buy-tickets/", label: "How to buy tickets" },
+  { href: "/tours/best-pompeii-tours/", label: "Best Pompeii tours" },
+  { href: "/plan-your-visit/faqs/", label: "All Pompeii FAQs" },
+];
+
 const HOME_GUIDE_PATHS = [...new Set([...TICKET_CHOICES.map((c) => c.path), ...ESSENTIALS.map((e) => e.path)])];
 
 function homeFaqs(): FaqItem[] {
@@ -52,12 +60,13 @@ function homeFaqs(): FaqItem[] {
 }
 
 export default async function HomePage() {
-  const [featured, sights, products, settings, guides] = await Promise.all([
+  const [featured, sights, products, settings, guides, live] = await Promise.all([
     getFeatured(5),
     getCategoryPreview("what-to-see", 6),
     getPublishedProducts(),
     getSettings(),
     getArticlesByPaths(HOME_GUIDE_PATHS),
+    getLiveLink(),
   ]);
   const choices = TICKET_CHOICES.filter((c) => guides.has(c.path));
   const essentials = ESSENTIALS.filter((e) => guides.has(e.path));
@@ -173,7 +182,7 @@ export default async function HomePage() {
 
       {/* ───────────── Before you book ───────────── */}
       <div className="container-site py-16 sm:py-20">
-        <HubBlockView block={BEFORE_YOU_BOOK} />
+        <HubBlockView block={liveBlock(BEFORE_YOU_BOOK, live)} />
       </div>
 
       {/* ───────────── What to see ───────────── */}
@@ -213,7 +222,7 @@ export default async function HomePage() {
               <p key={i} className="mt-4 max-w-prose text-[1.05rem] leading-relaxed text-ink-soft">{p}</p>
             ))}
             <p className="mt-5 flex flex-wrap gap-x-5 gap-y-2 text-[0.95rem]">
-              {IN_BRIEF.links.map((l) => (
+              {liveList(IN_BRIEF.links, live).map((l) => (
                 <Link key={l.href} href={l.href} className="link">{l.label}</Link>
               ))}
             </p>
@@ -232,7 +241,7 @@ export default async function HomePage() {
       {/* ───────────── Travel guides (most read) ───────────── */}
       {lead && (
         <section aria-labelledby="popular-guides" className="container-site py-16 sm:py-20">
-          <SectionHeading id="popular-guides" className="border-t-0" eyebrow="Travel guides" title="Pompeii Travel Guides" intro="Our most-read guides: getting there, tours, Vesuvius and the questions visitors ask before they go." href="/travel-guide/" linkLabel="All travel guides" />
+          <SectionHeading id="popular-guides" className="border-t-0" eyebrow="Travel guides" title="Pompeii Travel Guides" intro="Our most-read guides: getting there, tours, Vesuvius and the questions visitors ask before they go." href="/plan-your-visit/" linkLabel="All planning guides" />
           <div className="grid gap-x-7 gap-y-12 md:grid-cols-2 lg:grid-cols-4">
             <div className="md:col-span-2 lg:row-span-2">
               <ArticleCard article={lead} variant="lead" />
@@ -252,10 +261,9 @@ export default async function HomePage() {
               <p className="eyebrow">Quick answers</p>
               <p className="mt-2 text-[1.02rem] leading-relaxed text-ink-soft">Short answers on tickets, tours, hours and getting there, taken from our full guides.</p>
               <p className="mt-4 flex flex-col items-start gap-2 text-[0.95rem]">
-                <Link href="/pompeii-tickets/ticket-prices/" className="link">Pompeii ticket prices</Link>
-                <Link href="/pompeii-tickets/how-to-buy-tickets/" className="link">How to buy tickets</Link>
-                <Link href="/tours/best-pompeii-tours/" className="link">Best Pompeii tours</Link>
-                <Link href="/plan-your-visit/faqs/" className="link">All Pompeii FAQs</Link>
+                {liveList(FAQ_LINKS, live).map((l) => (
+                  <Link key={l.href} href={l.href} className="link">{l.label}</Link>
+                ))}
               </p>
             </div>
             <FAQ items={faqs} title="Frequently asked questions about visiting Pompeii" collapsible />

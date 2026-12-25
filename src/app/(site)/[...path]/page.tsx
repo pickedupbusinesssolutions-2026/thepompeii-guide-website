@@ -4,6 +4,7 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { CATEGORY_CTA, ENTRY_TICKET_BOOKING, HUBLESS_CATEGORIES, RESERVED_SLUGS, SITE } from "@/lib/site";
 import { HUBS } from "@/lib/content/hubs";
+import { getLiveLink, liveHub } from "@/lib/content/live-links";
 import { HubView } from "@/components/hub/HubView";
 import { getAffiliateMap, getArticleByPath, getArticlesByPaths, getCategoryArticles, getCategoryBySlug, visibleWhere } from "@/lib/content/queries";
 import { renderIntroHtml } from "@/lib/content/render";
@@ -73,6 +74,7 @@ async function redirectIfMoved(segments: string[]) {
   const from = segments.join("/");
   const r = await db.redirect.findUnique({ where: { fromPath: from } });
   if (r) permanentRedirect(toHref(r.toPath));
+  if (HUBLESS_CATEGORIES[from]) permanentRedirect(HUBLESS_CATEGORIES[from]);
 }
 
 export async function generateMetadata({ params }: { params: Promise<Params> }): Promise<Metadata> {
@@ -141,12 +143,13 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
       { name: c.navLabel || c.name, href: toHref(c.slug) },
       ...(r.page > 1 ? [{ name: `Page ${r.page}`, href: `${toHref(c.slug)}page/${r.page}/` }] : []),
     ];
-    const hub = HUBS[c.slug];
+    const hub = HUBS[c.slug] && liveHub(HUBS[c.slug], await getLiveLink());
     if (hub && r.page === 1) {
       const groupPaths = hub.groups.flatMap((g) => g.guides.map((x) => x.path));
       const grouped = await getArticlesByPaths(groupPaths);
       const listed = groupPaths.flatMap((p) => (grouped.has(p) ? [grouped.get(p)!] : []));
-      const others = items.filter((i) => !grouped.has(i.path));
+      const inGroups = new Set([...grouped.values()].map((a) => a.path));
+      const others = items.filter((i) => !inGroups.has(i.path));
       return (
         <>
           <JsonLd
@@ -218,7 +221,8 @@ export default async function ContentPage({ params }: { params: Promise<Params> 
             bodyHtml: props.html,
           }),
           pompeiiPlaceNode(),
-          // No breadcrumb markup: articles no longer show a visible breadcrumb trail.
+          // The section link above the title is the visible part of this trail.
+          breadcrumbSchema(props.crumbs),
           faqs.length > 0 && faqSchema(faqs),
         )}
       />

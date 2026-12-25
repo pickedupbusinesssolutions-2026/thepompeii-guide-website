@@ -61,7 +61,7 @@ export function TicketComparisonTable({ products, caption = "Compare Pompeii tic
   return (
     <div className={cn("not-prose", className)}>
       {/* Desktop / tablet: real table */}
-      <div className={cn("hidden overflow-x-auto rounded-[6px] border border-line bg-paper", columns ? "xl:block" : "md:block")}>
+      <div className={cn("relative hidden overflow-x-auto rounded-[6px] border border-line bg-paper", columns ? "xl:block" : "md:block")}>
         <table className="w-full border-collapse text-left text-[0.92rem] leading-snug">
           <caption className="border-b border-line px-5 py-3.5 text-left font-sans text-[0.95rem] font-bold text-ink">{caption}</caption>
           <thead>

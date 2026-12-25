@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { HEADER_FIND_TICKETS, HEADER_HIDDEN, MAIN_NAV } from "@/lib/site";
+import { HEADER_FIND_TICKETS, MAIN_NAV } from "@/lib/site";
+import { getLiveLink, liveNav } from "@/lib/content/live-links";
 import { Logo } from "@/components/layout/Logo";
 import { getBookingUrls, withDirectBooking } from "@/lib/tickets/booking-urls";
 import { MobileNav } from "@/components/layout/MobileNav";
@@ -8,7 +9,7 @@ import { DesktopNav } from "@/components/layout/DesktopNav";
 /** Server-rendered header. Navigation menus are small client components (DesktopNav, MobileNav). */
 export async function Header() {
   const urls = await getBookingUrls();
-  const nav = withDirectBooking(MAIN_NAV.filter((n) => !n.href || !HEADER_HIDDEN.has(n.href)), urls);
+  const nav = withDirectBooking(liveNav(MAIN_NAV.filter((n) => !n.footerOnly), await getLiveLink()), urls);
   const findTickets = HEADER_FIND_TICKETS;
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-ivory">

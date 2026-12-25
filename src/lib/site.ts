@@ -22,16 +22,15 @@ export const ENTRY_TICKET_BOOKING = "/book/entry-ticket-audio-guide/";
 export const HEADER_FIND_TICKETS = "https://www.getyourguide.com/en-gb/pompeii-archaeological-site-l685/?partner_id=M17SZQL&cmp=pompeii-menu-button";
 /** `href` is the section page; a menu without one (Tickets) only opens its list of booking links. */
 /** `bookHref` on a menu without a section page (Tickets): its label goes straight to that booking page. */
-export type NavItem = { label: string; href?: string; bookHref?: string; children?: NavChild[] };
+/** `footerOnly`: listed in the footer, not in the header menus. */
+export type NavItem = { label: string; href?: string; bookHref?: string; footerOnly?: boolean; children?: NavChild[] };
 
 /**
  * Categories with no section page of their own: their articles stay published, but /{slug}/ redirects to
- * `to` and nothing links to the hub. Tickets are booked straight from the menu, so only the Tours page is kept.
+ * the page given here (also when the category itself was deleted) and nothing links to the hub.
  */
-export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/tours/" };
+export const HUBLESS_CATEGORIES: Record<string, string> = { "pompeii-tickets": "/tickets-and-tours/" };
 
-/** Sections kept out of the header menus (their pages and the footer links stay). */
-export const HEADER_HIDDEN = new Set(["/travel-guide/", "/pompeii-and-beyond/"]);
 export const MAIN_NAV: NavItem[] = [
   {
     label: "Tickets",
@@ -87,32 +86,20 @@ export const MAIN_NAV: NavItem[] = [
       { label: "Amphitheatre & theatres", href: "/what-to-see/amphitheatre/" },
       { label: "Frescoes & mosaics", href: "/what-to-see/frescoes-mosaics/" },
       { label: "The Lupanar", href: "/what-to-see/lupanar-brothel/" },
-      { label: "House of the Faun", href: "/what-to-see/house-of-the-faun/" },
       { label: "History of Pompeii", href: "/what-to-see/history/" },
       { label: "Mount Vesuvius", href: "/what-to-see/mount-vesuvius/" },
     ],
   },
   {
     label: "Travel Guide",
-    href: "/travel-guide/",
+    footerOnly: true,
     children: [
       { label: "From Naples", href: "/plan-your-visit/naples-to-pompeii/" },
       { label: "From Rome", href: "/plan-your-visit/rome-to-pompeii/" },
       { label: "From Sorrento", href: "/plan-your-visit/sorrento-to-pompeii/" },
       { label: "From the Amalfi Coast", href: "/plan-your-visit/amalfi-coast-to-pompeii/" },
-      { label: "Pompeii itinerary", href: "/travel-guide/pompeii-itinerary/" },
       { label: "Pompeii with kids", href: "/plan-your-visit/visiting-with-kids/" },
       { label: "Hotels near Pompeii", href: "/plan-your-visit/hotels-nearby/" },
-    ],
-  },
-  {
-    label: "Pompeii & Beyond",
-    href: "/pompeii-and-beyond/",
-    children: [
-      { label: "Pompeii and Vesuvius", href: "/pompeii-and-vesuvius/" },
-      { label: "Pompeii or Herculaneum", href: "/plan-your-visit/pompeii-vs-herculaneum/" },
-      { label: "Pompeii and the Amalfi Coast", href: "/plan-your-visit/amalfi-coast-to-pompeii/" },
-      { label: "Day trips", href: "/pompeii-day-trips/" },
     ],
   },
 ];

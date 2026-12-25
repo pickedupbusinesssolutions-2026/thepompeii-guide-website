@@ -16,9 +16,9 @@ export function TicketExplorer({ products, showEverything = false, label = "Filt
 
   return (
     <div className="tx">
-      <fieldset className="-mx-4 sm:mx-0">
+      <fieldset className="-mx-4 min-w-0 sm:mx-0">
         <legend className="sr-only">{label}</legend>
-        <div className="tx-filters flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
+        <div className="tx-filters relative flex snap-x gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:flex-wrap sm:px-0 [&::-webkit-scrollbar]:hidden">
           <Chip name={name} value="all" label="All experiences" count={showEverything || !anyFeatured ? products.length : undefined} defaultChecked />
           {filters.map((c) => (
             <Chip key={c} name={name} value={CATEGORY_LABEL[c].token} label={CATEGORY_LABEL[c].filter} count={products.filter((p) => p.categories.includes(c)).length} />
