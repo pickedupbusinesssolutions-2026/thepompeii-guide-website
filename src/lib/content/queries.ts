@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import type { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
-import { PAGE_SIZE } from "@/lib/site";
+import { PAGE_SIZE, PUBLISHER } from "@/lib/site";
 import type { AffiliateMap } from "@/lib/content/render";
 
 /** Public visibility: published, or scheduled and its time has come. */
@@ -152,12 +152,15 @@ export const getAffiliateMap = cache(async (): Promise<AffiliateMap> => {
 export const getSettings = cache(async () => {
   const s = await db.siteSettings.findUnique({ where: { id: 1 } });
   return {
-    contactEmail: s?.contactEmail || process.env.NEXT_PUBLIC_CONTACT_EMAIL || "",
-    legalName: s?.legalName || "",
-    legalAddress: s?.legalAddress || "",
+    contactEmail: s?.contactEmail || process.env.NEXT_PUBLIC_CONTACT_EMAIL || PUBLISHER.email,
+    legalName: s?.legalName || PUBLISHER.name,
+    legalAddress: s?.legalAddress || PUBLISHER.address,
     socials: (Array.isArray(s?.socials) ? s.socials : []) as { label: string; url: string }[],
   };
 });
+
+/** The named editor: whoever is the default author in Admin → Authors. */
+export const getEditor = cache(() => db.author.findFirst({ where: { isDefault: true }, select: { name: true, slug: true } }));
 
 /** Simple, index-free search (fine for a few thousand articles). */
 export async function searchArticles(q: string, page: number) {

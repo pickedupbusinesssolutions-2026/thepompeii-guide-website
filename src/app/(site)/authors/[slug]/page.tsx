@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { AuthorPhoto } from "@/components/ui/AuthorPhoto";
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { SITE } from "@/lib/site";
+import { absoluteUrl } from "@/lib/utils";
 import { db } from "@/lib/db";
 import { cardSelect, visibleWhere } from "@/lib/content/queries";
 import { buildMetadata } from "@/lib/seo/metadata";
@@ -32,7 +35,18 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
 
   return (
     <div className="container-site py-8">
-      <JsonLd data={graph(webPageSchema({ name: author.name, description: author.bio ?? "", href: crumbs[1].href, type: "AboutPage" }), breadcrumbSchema(crumbs))} />
+      <JsonLd data={graph({
+          ...webPageSchema({ name: author.name, description: author.bio ?? "", href: crumbs[1].href, type: "ProfilePage" }),
+          mainEntity: {
+            "@type": author.slug !== "editorial-team" ? "Person" : "Organization",
+            name: author.name,
+            url: absoluteUrl(crumbs[1].href),
+            ...(author.bio && { description: author.bio }),
+            ...(author.photoUrl && { image: absoluteUrl(author.photoUrl) }),
+            ...(author.slug !== "editorial-team" && author.role && { jobTitle: author.role }),
+            ...(socials.length > 0 && { sameAs: socials.map((s) => s.url) }),
+          },
+        }, breadcrumbSchema(crumbs))} />
       <Breadcrumbs items={crumbs} />
       <header className="mt-10 flex max-w-3xl flex-col gap-6 sm:flex-row sm:items-start">
         {author.photoUrl ? (
@@ -53,6 +67,22 @@ export default async function AuthorPage({ params }: { params: Promise<{ slug: s
           )}
         </div>
       </header>
+      <section aria-labelledby="how-made" className="mt-12 max-w-3xl">
+        <h2 id="how-made" className="text-2xl font-semibold">How these guides are checked</h2>
+        <ul className="mt-4 list-disc space-y-2 pl-5 leading-relaxed text-ink-soft">
+          <li>
+            Prices, opening hours and entry rules are checked against <a href={SITE.officialParkUrl} className="link">Pompeii Archaeological Park</a>, the
+            official source.
+          </li>
+          <li>
+            Our <Link href="/editorial-policy/" className="link">editorial policy</Link> lists the sources we use and how we keep partner links apart from
+            what we recommend.
+          </li>
+          <li>
+            Seen a mistake? <Link href="/contact/" className="link">Send a correction</Link> and it will be reviewed.
+          </li>
+        </ul>
+      </section>
       <section aria-labelledby="by-author" className="mt-14">
         <h2 id="by-author" className="border-b border-line pb-4 text-2xl font-semibold">Guides by {author.name}</h2>
         <div className="mt-10 grid gap-x-7 gap-y-12 sm:grid-cols-2 lg:grid-cols-3">

@@ -13,6 +13,14 @@ export const SITE = {
   officialParkUrl: "https://pompeiisites.org/en/",
 } as const;
 
+/** Who runs the site. Used wherever Admin → Settings leaves a field empty; anything saved there wins. */
+export const PUBLISHER = {
+  name: "Pickedup Business Solutions",
+  url: "https://pickedup.in/",
+  address: "Puducherry, India",
+  email: "pickedupbusinesssolutions@gmail.com",
+} as const;
+
 /** `bookHref`: header menus link straight to this partner booking page (the article's "Check availability" link) instead of `href`. */
 export type NavChild = { label: string; href: string; description?: string; bookHref?: string };
 

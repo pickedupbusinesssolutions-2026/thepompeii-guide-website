@@ -1,9 +1,8 @@
 import Link from "next/link";
-import { getSettings } from "@/lib/content/queries";
+import { getEditor, getSettings } from "@/lib/content/queries";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { StaticPage } from "@/components/layout/StaticPage";
-import { Placeholder } from "@/components/content/Boxes";
-import { SITE } from "@/lib/site";
+import { PUBLISHER, SITE } from "@/lib/site";
 
 export const revalidate = 3600;
 
@@ -11,18 +10,26 @@ const description = "How to contact The Pompeii Guide editorial team with correc
 export const metadata = buildMetadata({ title: "Contact us", description, path: "/contact/" });
 
 export default async function ContactPage() {
-  const { contactEmail } = await getSettings();
+  const [{ contactEmail, legalName, legalAddress }, editor] = await Promise.all([getSettings(), getEditor()]);
   return (
     <StaticPage title="Contact us" href="/contact/" type="ContactPage" description={description} intro="Corrections, questions about our guides and partnership enquiries are all welcome.">
       <h2>Email</h2>
       <p>
-        {contactEmail ? (
-          <a href={`mailto:${contactEmail}`}>{contactEmail}</a>
-        ) : (
-          <Placeholder>Owner to complete: add a contact email in Admin → Settings</Placeholder>
-        )}
+        <a href={`mailto:${contactEmail}`} className="break-words">{contactEmail}</a>
       </p>
       <p>We aim to reply within a few working days. Please don’t send passport, payment or booking reference details by email.</p>
+
+      <h2>Who runs this site</h2>
+      <ul>
+        <li>
+          <strong>Publisher:</strong> <a href={PUBLISHER.url}>{legalName}</a>, {legalAddress}
+        </li>
+        {editor && (
+          <li>
+            <strong>Editor:</strong> <Link href={`/authors/${editor.slug}/`}>{editor.name}</Link>, who writes the guides and handles corrections
+          </li>
+        )}
+      </ul>
 
       <aside data-box="warning">
         <p>

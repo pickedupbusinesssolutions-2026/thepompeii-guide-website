@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { StaticPage } from "@/components/layout/StaticPage";
-import { SITE } from "@/lib/site";
-import { db } from "@/lib/db";
+import { PUBLISHER, SITE } from "@/lib/site";
+import { getEditor, getSettings } from "@/lib/content/queries";
 
 export const revalidate = 3600;
 
@@ -10,7 +10,7 @@ const description = "What The Pompeii Guide is, who writes it, how we research o
 export const metadata = buildMetadata({ title: "About The Pompeii Guide", description, path: "/about/" });
 
 export default async function AboutPage() {
-  const writer = await db.author.findFirst({ where: { isDefault: true }, select: { name: true, slug: true } });
+  const [writer, { contactEmail, legalName, legalAddress }] = await Promise.all([getEditor(), getSettings()]);
   return (
     <StaticPage
       title="About The Pompeii Guide"
@@ -29,6 +29,16 @@ export default async function AboutPage() {
         We are <strong>not</strong> the archaeological park, the Italian Ministry of Culture, a ticket office or a tour operator. Official information —
         including current opening hours, prices and closures — is published by the park at{" "}
         <a href={SITE.officialParkUrl}>pompeiisites.org</a>, and we link to it whenever a detail is likely to change.
+      </p>
+
+      <h2>Who publishes it</h2>
+      <p>
+        The site is published by <a href={PUBLISHER.url}>{legalName}</a>, a software and business solutions company in {legalAddress}.
+        {writer && (
+          <>
+            {" "}Its editor is <Link href={`/authors/${writer.slug}/`}>{writer.name}</Link>, who is responsible for what appears here.
+          </>
+        )}
       </p>
 
       <h2>Who it helps</h2>
@@ -61,7 +71,8 @@ export default async function AboutPage() {
       <h2>Corrections and feedback</h2>
       <p>
         Found something out of date? Rules at Pompeii do change, and readers who have just visited are often the first to notice. Please{" "}
-        <Link href="/contact/">get in touch</Link> — we review every correction we receive.
+        <Link href="/contact/">get in touch</Link> or write to{" "}
+        <a href={`mailto:${contactEmail}`} className="break-words">{contactEmail}</a> — we review every correction we receive.
       </p>
     </StaticPage>
   );

@@ -1,4 +1,4 @@
-import { SITE } from "@/lib/site";
+import { PUBLISHER, SITE } from "@/lib/site";
 import { absoluteUrl, stripHtml } from "@/lib/utils";
 
 /**
@@ -9,13 +9,14 @@ import { absoluteUrl, stripHtml } from "@/lib/utils";
 const ORG_ID = `${SITE.url}/#organization`;
 const SITE_ID = `${SITE.url}/#website`;
 
-/** Contact details come from Admin → Settings; a field left empty there is left out, never guessed. */
+/** Contact details come from Admin → Settings, or PUBLISHER when a field is empty there. */
 export function organizationSchema(socials: { url: string }[] = [], contact: { email?: string; legalName?: string; legalAddress?: string } = {}) {
   return {
     "@type": "Organization",
     "@id": ORG_ID,
     name: SITE.name,
     ...(contact.legalName && { legalName: contact.legalName }),
+    parentOrganization: { "@type": "Organization", name: PUBLISHER.name, url: PUBLISHER.url },
     url: `${SITE.url}/`,
     description: SITE.description,
     logo: { "@type": "ImageObject", url: absoluteUrl("/icon.svg") },
@@ -47,7 +48,7 @@ export function breadcrumbSchema(items: { name: string; href: string }[]) {
   };
 }
 
-export function webPageSchema(p: { name: string; description: string; href: string; type?: "WebPage" | "CollectionPage" | "AboutPage" | "ContactPage" | "SearchResultsPage" }) {
+export function webPageSchema(p: { name: string; description: string; href: string; type?: "WebPage" | "CollectionPage" | "AboutPage" | "ContactPage" | "SearchResultsPage" | "ProfilePage" }) {
   return {
     "@type": p.type ?? "WebPage",
     "@id": `${absoluteUrl(p.href)}#webpage`,

@@ -23,7 +23,9 @@ export async function Footer() {
           </p>
           {settings.contactEmail && (
             <p className="mt-3 text-sm">
-              <a href={`mailto:${settings.contactEmail}`} className="text-ivory/80 underline-offset-2 hover:text-ivory hover:underline">{settings.contactEmail}</a>
+              <a href={`mailto:${settings.contactEmail}`} className="text-ivory/80 underline-offset-2 hover:text-ivory hover:underline">
+                {settings.contactEmail.split("@")[0]}<wbr />@{settings.contactEmail.split("@")[1]}
+              </a>
             </p>
           )}
         </div>
