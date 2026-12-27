@@ -80,6 +80,9 @@ export function renderArticleHtml(html: string, affiliates: AffiliateMap, bookUr
     return `<a href="${href}"${cleanRest} rel="${[...rel].join(" ")}" target="_blank">`;
   });
 
+  // Files in public/downloads/ are saved to the visitor's device. Done here because the host serves them without our headers.
+  out = out.replace(/<a href="(\/downloads\/[a-z0-9.-]+)"/g, '<a href="$1" download');
+
   // A pros box directly followed by a cons box is shown side by side.
   out = out.replace(/(<aside data-box="pros">[\s\S]*?<\/aside>)(<aside data-box="cons">[\s\S]*?<\/aside>)/g, '<div class="proscons">$1$2</div>');
 

@@ -61,8 +61,6 @@ const nextConfig = {
       { source: "/:path*", headers: securityHeaders },
       { source: "/admin/:path*", headers: noindex },
       { source: "/login/:path*", headers: noindex },
-      // Files offered in articles: saved to the visitor's device instead of opening in the browser.
-      { source: "/downloads/:path*", headers: [{ key: "Content-Disposition", value: "attachment" }, ...noindex] },
       { source: "/go/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/book/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
