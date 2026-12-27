@@ -7,6 +7,7 @@ import { getLiveLink, liveBlock, liveList } from "@/lib/content/live-links";
 import { CardImage, FactGrid, HubBlockView } from "@/components/hub/HubBlocks";
 import { getPublishedProducts } from "@/lib/tickets/queries";
 import DRIVE_ARTICLES from "../../../prisma/content/drive-articles.json";
+import { with2027Tickets } from "../../../prisma/content/ticket-update-2027";
 import { buildMetadata } from "@/lib/seo/metadata";
 import { faqSchema, graph, itemListSchema, organizationSchema, pompeiiPlaceNode, webPageSchema, websiteSchema } from "@/lib/seo/schema";
 import { toHref } from "@/lib/utils";
@@ -21,10 +22,10 @@ import { HeroArt } from "@/components/home/HeroArt";
 export const revalidate = 3600;
 
 export const metadata: Metadata = buildMetadata({
-  title: "Pompeii Tickets, Tours & Visitor Guide 2026 | The Pompeii Guide",
+  title: "Pompeii Tickets, Tours & Visitor Guide 2027 | The Pompeii Guide",
   absoluteTitle: true,
   description:
-    "Plan your Pompeii visit for 2026: compare tickets from €20 and guided tours with an archaeologist, opening hours, getting there and the sights not to miss.",
+    "Plan your Pompeii visit for 2027: the new €26 single ticket, guided tours with an archaeologist, opening hours, getting there and the sights not to miss.",
   path: "/",
 });
 
@@ -53,7 +54,7 @@ const FAQ_LINKS = [
 const HOME_GUIDE_PATHS = [...new Set([...TICKET_CHOICES.map((c) => c.path), ...ESSENTIALS.map((e) => e.path)])];
 
 function homeFaqs(): FaqItem[] {
-  const docs = DRIVE_ARTICLES as { slug: string; faqs?: FaqItem[] }[];
+  const docs = (DRIVE_ARTICLES as { slug: string; faqs?: FaqItem[] }[]).map(({ slug, faqs }) => with2027Tickets(slug, { slug, faqs }));
   return HOME_FAQ_PICKS.map(([slug, q]) => docs.find((d) => d.slug === slug)?.faqs?.find((f) => f.q.trim() === q.trim()))
     .filter((f): f is FaqItem => !!f)
     .map((f) => ({ q: f.q.trim(), a: f.a.trim() }));
@@ -93,7 +94,7 @@ export default async function HomePage() {
           <div className="relative z-10">
             <p className="text-xs font-semibold uppercase tracking-[0.32em] text-ivory/75">Pompeii, Italy · Independent visitor guide</p>
             <h1 className="mt-4 text-[2.5rem] font-semibold leading-[1.04] tracking-tight text-ivory sm:text-[3.4rem] lg:text-[3.9rem]">
-              Pompeii Tickets, Tours &amp; Visitor Guide 2026
+              Pompeii Tickets, Tours &amp; Visitor Guide 2027
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-ivory/85 sm:text-xl">
               Walk the streets of the Roman city Vesuvius buried in AD 79. Compare skip-the-line tickets and tours with an archaeologist, then plan the practical side — opening hours, the right train, the best entrance and how long to stay.
@@ -134,7 +135,7 @@ export default async function HomePage() {
       {/* ───────────── Which ticket? ───────────── */}
       {choices.length > 0 && (
         <section id="choose-ticket" aria-labelledby="which-ticket" className="scroll-mt-24 container-site py-16 sm:py-20">
-          <SectionHeading id="which-ticket" eyebrow="Choosing a ticket" title="Which Pompeii ticket is right for you?" intro="Six ways to visit, from the €20 official ticket to a private archaeologist. Prices are the lowest adult rates for 2026." href="/tickets-and-tours/" linkLabel="Compare side by side" />
+          <SectionHeading id="which-ticket" eyebrow="Choosing a ticket" title="Which Pompeii ticket is right for you?" intro="Six ways to visit, from the new €26 official ticket to a private archaeologist. Official prices apply from 1 January 2027; the other prices are the lowest rates we last checked." href="/tickets-and-tours/" linkLabel="Compare side by side" />
           <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {choices.map((c) => (
               <li key={c.name} className="group flex flex-col overflow-hidden rounded-[4px] border border-line bg-paper">

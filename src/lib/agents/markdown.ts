@@ -74,7 +74,7 @@ export async function homeMarkdown() {
   const choices = TICKET_CHOICES.filter((c) => guides.has(c.path));
   const essentials = ESSENTIALS.filter((e) => guides.has(e.path));
   return [
-    `# Pompeii Tickets, Tours & Visitor Guide 2026`,
+    `# Pompeii Tickets, Tours & Visitor Guide 2027`,
     `> ${SITE.description}`,
     `## Pompeii at a glance\n\n${factsMd(HOME_FACTS)}`,
     await productsMd(6),
@@ -173,7 +173,7 @@ export async function pageMarkdown(segments: string[]) {
   if (clean.length === 1 && clean[0] === "tickets-and-tours") {
     const [guides, faqs] = await Promise.all([getArticlesByPaths(TICKET_GUIDES.guides.map((g) => g.path)), getTicketFaqs()]);
     const list = TICKET_GUIDES.guides.flatMap((g) => (guides.has(g.path) ? [`- ${link(guides.get(g.path)!.title, toHref(guides.get(g.path)!.path))}: ${g.blurb}`] : []));
-    const md = ["# Pompeii Tickets 2026: Prices, Types & Tours Compared", await productsMd(), ...TICKET_BLOCKS.map(blockMd), list.length ? `## ${TICKET_GUIDES.title}\n\n${list.join("\n")}` : "", faqMd(faqs), footer()];
+    const md = ["# Pompeii Tickets 2027: Prices, Types & Tours Compared", await productsMd(), ...TICKET_BLOCKS.map(blockMd), list.length ? `## ${TICKET_GUIDES.title}\n\n${list.join("\n")}` : "", faqMd(faqs), footer()];
     return withPageCampaign(md.filter(Boolean).join("\n\n"), campaignSuffix("/tickets-and-tours/"));
   }
   if (clean.length === 3 && clean[1] === "page") clean = [clean[0]]; // a section's page 2, 3… → the section

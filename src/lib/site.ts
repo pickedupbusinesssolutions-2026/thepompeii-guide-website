@@ -36,7 +36,7 @@ export const MAIN_NAV: NavItem[] = [
     label: "Tickets",
     bookHref: HEADER_FIND_TICKETS,
     children: [
-      { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", bookHref: ENTRY_TICKET_BOOKING, description: "Express and Plus tickets, 2026 prices" },
+      { label: "Ticket prices", href: "/pompeii-tickets/ticket-prices/", bookHref: ENTRY_TICKET_BOOKING, description: "The new €26 ticket and 2027 prices" },
       { label: "How to buy tickets", href: "/pompeii-tickets/how-to-buy-tickets/", bookHref: ENTRY_TICKET_BOOKING, description: "Official site, ticket offices and booking ahead" },
       { label: "Skip-the-line tickets", href: "/pompeii-tickets/skip-the-line/", bookHref: ENTRY_TICKET_BOOKING, description: "What booking ahead really skips" },
       { label: "Entry ticket with audio guide", href: "/pompeii-tickets/entry-ticket-audio-guide/", bookHref: ENTRY_TICKET_BOOKING, description: "Explore at your own pace" },

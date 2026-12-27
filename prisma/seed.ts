@@ -13,6 +13,7 @@ import { TRAVEL } from "./content/travel";
 import { BEYOND } from "./content/beyond";
 import { TICKET_PRODUCTS, TICKET_PROVIDER } from "./content/ticket-products";
 import DRIVE_ARTICLES from "./content/drive-articles.json";
+import { ARTICLE_SWAPS, product2027, with2027Tickets } from "./content/ticket-update-2027";
 import type { SeedArticle } from "./content/helpers";
 
 const prisma = new PrismaClient();
@@ -184,7 +185,7 @@ async function seedArticles(authorId: string) {
 
 async function seedTicketProducts() {
   let created = 0;
-  for (const [i, p] of TICKET_PRODUCTS.entries()) {
+  for (const [i, p] of TICKET_PRODUCTS.map(product2027).entries()) {
     if (await prisma.ticketProduct.findUnique({ where: { slug: p.slug }, select: { id: true } })) continue;
     const { lastVerifiedAt, inclusions, ...rest } = p;
     await prisma.ticketProduct.create({
@@ -219,7 +220,7 @@ type DriveArticle = {
   /** Earlier imported versions of `content`: an article still holding one of them was never edited, so it is refreshed. */
   replaces?: string[];
 };
-const DRIVE: DriveArticle[] = DRIVE_ARTICLES;
+const DRIVE: DriveArticle[] = (DRIVE_ARTICLES as DriveArticle[]).map((d) => with2027Tickets(d.slug, d));
 
 const driveData = (d: DriveArticle) => ({
   title: d.title,
@@ -455,8 +456,34 @@ async function moveToursSection() {
   console.log(`• Tours section moved to /${TO}/: ${moved} articles moved, ${relinked} articles relinked`);
 }
 
+/** Bring the ticket wording of existing articles and products to the 2027 single ticket (exact old sentences only). */
+async function updateTicketWording2027() {
+  let articles = 0;
+  let products = 0;
+  const select = { id: true, slug: true, title: true, excerpt: true, summary: true, seoTitle: true, seoDescription: true, content: true, quickFacts: true, faqs: true };
+  for (const a of await prisma.article.findMany({ where: { slug: { in: Object.keys(ARTICLE_SWAPS) } }, select })) {
+    const { id, slug, quickFacts, faqs, ...text } = a;
+    const next = with2027Tickets(slug, { ...text, quickFacts, faqs });
+    if (JSON.stringify(next) === JSON.stringify({ ...text, quickFacts, faqs })) continue;
+    await prisma.article.update({
+      where: { id },
+      data: { ...next, quickFacts: next.quickFacts ?? Prisma.DbNull, faqs: next.faqs ?? Prisma.DbNull, contentUpdatedAt: new Date() },
+    });
+    articles++;
+  }
+  for (const p of await prisma.ticketProduct.findMany({ select: { id: true, shortDescription: true, priceNote: true, entryType: true, inclusions: true } })) {
+    const { id, ...text } = p;
+    const next = product2027(text);
+    if (JSON.stringify(next) === JSON.stringify(text)) continue;
+    await prisma.ticketProduct.update({ where: { id }, data: { ...next, inclusions: next.inclusions ?? Prisma.DbNull } });
+    products++;
+  }
+  console.log(`• 2027 single ticket: ${articles} articles and ${products} products updated`);
+}
+
 async function main() {
   await moveToursSection();
+  await updateTicketWording2027();
   deleted = new Set((await prisma.deletedArticle.findMany({ select: { path: true } })).map((d) => d.path));
   await seedCategories();
   const author = await seedAuthor();

@@ -16,15 +16,15 @@ import { TicketComparisonTable } from "@/components/tickets/TicketComparisonTabl
 export const revalidate = 3600;
 
 const PATH = "/tickets-and-tours/";
-const TITLE = "Pompeii Tickets 2026: Prices, Types & Tours Compared";
+const TITLE = "Pompeii Tickets 2027: Prices, Types & Tours Compared";
 const DESCRIPTION =
-  "Pompeii tickets for 2026: official prices from €20, Express vs Plus, where to buy, and every entry ticket and guided tour we recommend compared side by side.";
+  "Pompeii tickets for 2027: the new €26 single ticket, what replaced Express and Plus, where to buy, and every entry ticket and guided tour we recommend compared side by side.";
 
 export const metadata = buildMetadata({ title: TITLE, absoluteTitle: true, description: DESCRIPTION, path: PATH });
 
 const JUMPS = [
   { href: "#compare-options", label: "Tickets & tours" },
-  ...TICKET_BLOCKS.map((b) => ({ href: `#${b.id}`, label: b.title.replace(" 2026", "").replace(/^Official Pompeii/, "Official") })),
+  ...TICKET_BLOCKS.map((b) => ({ href: `#${b.id}`, label: b.title.replace(" 2027", "").replace(/^Official Pompeii/, "Official") })),
   { href: "#faq", label: "FAQs" },
 ];
 
@@ -54,7 +54,7 @@ export default async function TicketsAndToursPage() {
             <p className="eyebrow">Tickets &amp; tours</p>
             <h1 className="mt-3 text-[2.3rem] font-semibold leading-[1.08] tracking-tight sm:text-5xl">{TITLE}</h1>
             <p className="mt-5 text-[1.12rem] leading-relaxed text-ink-soft sm:text-xl">
-              Official Pompeii tickets cost €20 for the ancient city (Express) or €25 with the suburban villas (Plus). Add an audio guide or an archaeologist and you pay more, with entry already included. Compare your options here, then check availability for your date.
+              From 1 January 2027 Pompeii has one official ticket: €26, valid for 30 days, with one entry to each of the park&rsquo;s sites. It replaces Pompeii Express and Pompeii Plus. Add an audio guide or an archaeologist and you pay more, with entry already included. Compare your options here, then check availability for your date.
             </p>
             <nav aria-label="On this page" className="mt-6 flex flex-wrap gap-2 text-[0.9rem]">
               {JUMPS.filter((j) => j.href !== "#faq" || faqs.length > 0).map((j) => (

@@ -4,7 +4,7 @@ import type { HubBlock, HubFact } from "@/lib/content/hubs";
 
 export const HOME_FACTS: HubFact[] = [
   { label: "Open", value: "Daily 9:00", note: "Except 25 December and 1 January" },
-  { label: "Tickets", value: "From €20", note: "Under 18s free · EU 18–24 pay €2" },
+  { label: "Tickets", value: "€26", note: "From 1 January 2027 · Under 18s free" },
   { label: "From Naples", value: "35 min", note: "By Circumvesuviana train" },
   { label: "Time needed", value: "2–3 hours", note: "For the highlights" },
 ];
@@ -14,20 +14,20 @@ export type TicketChoice = { name: string; price: string; unit?: string; text: s
 /** "Which ticket is right for you?" — links go to our guides (published ones only). */
 export const TICKET_CHOICES: TicketChoice[] = [
   {
-    name: "Pompeii Express",
-    price: "€20",
-    text: "The official entry ticket for the ancient city, with a timed slot. No guide, no audio guide.",
+    name: "Official single ticket",
+    price: "€26",
+    text: "From 1 January 2027: one entry to Pompeii and to each of the park's other sites within 30 days. No guide, no audio guide.",
     bestFor: "Independent visitors who have done their reading",
     path: "pompeii-tickets/ticket-prices",
     linkLabel: "Official ticket prices",
   },
   {
-    name: "Pompeii Plus",
-    price: "€25",
-    text: "Everything in Express plus the suburban villas, including the Villa of the Mysteries and its frescoes.",
-    bestFor: "Art lovers and anyone with a full day",
-    path: "pompeii-tickets/ticket-prices",
-    linkLabel: "Express vs Plus explained",
+    name: "Reduced ticket, EU 18 to 24",
+    price: "€2",
+    text: "The same ticket for EU citizens aged 18 to 24, with ID. Under 18s of any nationality enter free.",
+    bestFor: "Young EU visitors and families",
+    path: "pompeii-tickets/free-entry-discounts",
+    linkLabel: "Who pays less",
   },
   {
     name: "Entry ticket + audio guide",
@@ -80,14 +80,14 @@ export const BEFORE_YOU_BOOK: HubBlock = {
   kind: "tips",
   id: "before-you-book",
   title: "Things to know before you book",
-  intro: "Pompeii's ticket rules changed in recent seasons. These are the points that catch visitors out.",
+  intro: "Pompeii's ticket system changes on 1 January 2027. These are the points that catch visitors out.",
   items: [
     { title: "Entry is capped every day", text: "No more than 20,000 visitors are admitted daily, in timed slots. In summer, morning slots sell out days ahead.", href: "/pompeii-tickets/how-to-buy-tickets/", linkLabel: "How to buy tickets" },
     { title: "Every ticket carries a name", text: "Tickets are personal. Bring ID that matches the booking — it can be checked at the gate.", href: "/plan-your-visit/official-website/", linkLabel: "The official site explained" },
     { title: "Official tickets are final", text: "Tickets from the official site cannot be changed or refunded once issued. Our listed tickets and tours can be cancelled free up to 24 hours before.", href: "/pompeii-tickets/ticket-prices/", linkLabel: "Ticket prices" },
     { title: "Skip-the-line has limits", text: "Any pre-booked ticket skips the ticket-office queue, but nobody skips security or the time slot.", href: "/pompeii-tickets/skip-the-line/", linkLabel: "Skip-the-line explained" },
     { title: "Children go free", text: "Under 18s of any nationality enter free and EU citizens aged 18–24 pay €2 — but they still need a ticket.", href: "/pompeii-tickets/free-entry-discounts/", linkLabel: "Free entry & discounts" },
-    { title: "The villa needs Plus", text: "The Villa of the Mysteries is outside the walls and only covered by a Pompeii Plus ticket or a tour that names it.", href: "/what-to-see/villa-of-the-mysteries/", linkLabel: "Villa of the Mysteries" },
+    { title: "Express and Plus are ending", text: "From 1 January 2027 one €26 ticket, valid for 30 days, replaces Pompeii Express and Pompeii Plus. The old tickets are only for visits up to 31 December 2026.", href: "/pompeii-tickets/ticket-prices/", linkLabel: "2027 ticket prices" },
   ],
 };
 
