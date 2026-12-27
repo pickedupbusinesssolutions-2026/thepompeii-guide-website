@@ -62,18 +62,18 @@ async function seedAuthor() {
   return (await prisma.author.findFirst({ where: { isDefault: true } })) ?? team;
 }
 
-/** Earlier seeded bios and role: replaced by the current ones, unless already edited in Admin. */
-const WRITER_OLD_ROLE = "Writer & storyteller";
+/** Earlier seeded bios and role: replaced by the writer's own words, unless already edited in Admin. */
+const WRITER_OLD_ROLE = "Editor & writer";
 const WRITER_OLD_BIOS = [
   "Sivabharathi is a professional writer and storyteller from Puducherry with a love of travel and music. Discovering new places — their local art, history and traditions — and uncovering the stories hidden in every journey is what drives Sivabharathi’s writing, turning the small things found along the way into stories worth sharing.",
-  "I’m a professional storyteller and writer who loves travel and music. I enjoy discovering new places, exploring local art, history, and traditions, and uncovering the stories hidden in every journey. Inspired by people, places, and everyday experiences, I turn the little things I discover into stories worth sharing.",
+  "I’m the editor and writer of The Pompeii Guide, and the founder of Pickedup Business Solutions in Puducherry, India, which publishes it. I’m a professional storyteller who loves travel, local art, history and traditions. For this site I start from official sources, above all Pompeii Archaeological Park, and turn them into plain advice on tickets, transport and what to see in the ruins. If something here is wrong or out of date, I’m the person who fixes it.",
 ];
 
 const WRITER = {
   name: "Sivabharathi",
   slug: "sivabharathi",
-  role: "Editor & writer",
-  bio: "I’m the editor and writer of The Pompeii Guide, and the founder of Pickedup Business Solutions in Puducherry, India, which publishes it. I’m a professional storyteller who loves travel, local art, history and traditions. For this site I start from official sources, above all Pompeii Archaeological Park, and turn them into plain advice on tickets, transport and what to see in the ruins. If something here is wrong or out of date, I’m the person who fixes it.",
+  role: "Writer & storyteller",
+  bio: "I’m a professional storyteller and writer who loves travel and music. I enjoy discovering new places, exploring local art, history, and traditions, and uncovering the stories hidden in every journey. Inspired by people, places, and everyday experiences, I turn the little things I discover into stories worth sharing.",
   photoUrl: "https://0.gravatar.com/avatar/701f736fd3f86ef05eb2dee569458d85cd5693ff0a12f32a4e146030958193e5?s=256",
   website: "https://gravatar.com/observant825cd415ee",
   socials: [
