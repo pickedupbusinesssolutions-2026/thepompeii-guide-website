@@ -486,9 +486,19 @@ async function updateTicketWording2027() {
   console.log(`• 2027 single ticket: ${articles} articles and ${products} products updated`);
 }
 
+/** The map guide's plain "Download map here" becomes a link to the PDF. Does nothing once linked or reworded. */
+async function linkMapDownload() {
+  const map = await prisma.article.findUnique({ where: { path: "plan-your-visit/map" }, select: { id: true, content: true } });
+  const content = map?.content.replace(/Download map here(?=<\/p>)/, '<a href="/downloads/pompeii-map.pdf">Download map here</a>');
+  if (!map || !content || content === map.content) return;
+  await prisma.article.update({ where: { id: map.id }, data: { content } });
+  console.log("• Map guide: PDF download linked");
+}
+
 async function main() {
   await moveToursSection();
   await updateTicketWording2027();
+  await linkMapDownload();
   deleted = new Set((await prisma.deletedArticle.findMany({ select: { path: true } })).map((d) => d.path));
   await seedCategories();
   const author = await seedAuthor();

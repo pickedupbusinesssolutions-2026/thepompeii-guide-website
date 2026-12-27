@@ -123,7 +123,7 @@ export const FOOTER_ABOUT: NavChild[] = [
 
 /** First path segments that can never be a category or root-level article slug. */
 export const RESERVED_SLUGS = new Set([
-  "admin", "api", "login", "logout", "search", "go", "og", "uploads", "images", "icons", "authors", "page",
+  "admin", "api", "login", "logout", "search", "go", "og", "uploads", "downloads", "images", "icons", "authors", "page",
   "about", "contact", "editorial-policy", "privacy-policy", "terms-and-conditions", "affiliate-disclosure",
   "sitemap.xml", "robots.txt", "rss.xml", "llms.txt", "md", "favicon.ico", "_next",
 ]);
