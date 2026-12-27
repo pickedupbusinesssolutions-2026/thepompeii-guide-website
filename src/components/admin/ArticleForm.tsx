@@ -313,7 +313,8 @@ export function ArticleForm({
             </Field>
             <Check name="featured" label="Featured (home page & “Popular guides”)" defaultChecked={initial.featured} />
             <Check name="showToc" label="Show table of contents" defaultChecked={initial.showToc} />
-            <Check name="showDisclosure" label="Show affiliate disclosure (when partner links are present)" defaultChecked={initial.showDisclosure} />
+            {/* The note is no longer shown on articles; the saved value is kept. */}
+            {initial.showDisclosure && <input type="hidden" name="showDisclosure" value="on" />}
           </Panel>
 
           <Panel title="Featured image" description="Licensed images only. 1600×900 or larger, WebP preferred.">

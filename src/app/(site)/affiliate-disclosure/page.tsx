@@ -24,7 +24,7 @@ export default function AffiliateDisclosurePage() {
       <ul>
         <li>Booking buttons and boxes are labelled as partner links.</li>
         <li>Affiliate links pass through an address on our site beginning with <code>/go/</code>, and are marked <code>rel=&quot;sponsored&quot;</code> for search engines.</li>
-        <li>Articles that contain affiliate links carry a short disclosure near the top.</li>
+        <li>In our articles, a short “we may earn a commission” line sits under the booking links.</li>
       </ul>
 
       <h2>Our recommendations stay independent</h2>

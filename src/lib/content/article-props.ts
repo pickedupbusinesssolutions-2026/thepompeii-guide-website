@@ -106,7 +106,6 @@ export async function buildArticleProps(a: FullArticle, opts: { preview?: boolea
     faqs: readFaqs(a.faqs),
     sources: readSources(a.sources),
     cta: hasProducts ? null : cta,
-    hasAffiliateLinks: a.showDisclosure && (html.includes('rel="sponsored') || !!cta || hasProducts),
     related,
     popular,
     prev,

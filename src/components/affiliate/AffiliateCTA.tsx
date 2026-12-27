@@ -38,13 +38,3 @@ export function AffiliateCTA({
     </aside>
   );
 }
-
-/** Short disclosure shown near the top of articles that contain affiliate links. */
-export function AffiliateNote() {
-  return (
-    <p className="border-l-2 border-ochre bg-ochre-soft/60 px-4 py-2.5 text-[0.85rem] leading-relaxed text-ink-soft">
-      Some links in this guide are affiliate links: if you book through them we may earn a commission, at no extra cost to you.
-      It never changes what we recommend. <Link href="/affiliate-disclosure/" className="font-semibold underline">Read our disclosure</Link>.
-    </p>
-  );
-}

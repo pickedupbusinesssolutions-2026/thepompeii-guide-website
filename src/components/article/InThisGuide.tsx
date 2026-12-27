@@ -1,5 +1,6 @@
 import type { TocItem } from "@/lib/content/render";
 import type { TicketCardData } from "@/lib/tickets/queries";
+import { PartnerLine } from "@/components/affiliate/PartnerLine";
 import { cn } from "@/lib/utils";
 
 export type TopTicket = { product: TicketCardData; label: string };
@@ -61,6 +62,7 @@ export function InThisGuide({
               </li>
             ))}
           </ul>
+          <PartnerLine plural={tickets.length > 1} className="mt-3" />
         </section>
       )}
     </aside>

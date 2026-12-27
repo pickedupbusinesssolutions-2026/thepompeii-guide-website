@@ -16,7 +16,8 @@ import { LastUpdated } from "@/components/article/LastUpdated";
 import { RelatedArticles } from "@/components/article/RelatedArticles";
 import { BookingBar } from "@/components/article/ArticleBooking";
 import { GygWidget } from "@/components/article/GygWidget";
-import { AffiliateCTA, AffiliateNote } from "@/components/affiliate/AffiliateCTA";
+import { AffiliateCTA } from "@/components/affiliate/AffiliateCTA";
+import { PartnerLine } from "@/components/affiliate/PartnerLine";
 import { AdSlot } from "@/components/content/AdSlot";
 import { ProductBlock } from "@/components/tickets/ProductBlock";
 import { TicketArt, sceneFor } from "@/components/tickets/TicketArt";
@@ -47,7 +48,6 @@ export type ArticleViewProps = {
   faqs: FaqItem[];
   sources: SourceItem[];
   cta: { key: string; title: string; text?: string; label: string } | null;
-  hasAffiliateLinks: boolean;
   related: ArticleCardData[];
   popular: { title: string; path: string }[];
   prev: { title: string; path: string } | null;
@@ -167,12 +167,6 @@ export function ArticleView(p: ArticleViewProps) {
 
             {p.facts.length > 0 && <QuickFacts facts={p.facts} variant="grid" title="At a glance" className="mt-6" />}
 
-            {p.hasAffiliateLinks && (
-              <div className="mt-6">
-                <AffiliateNote />
-              </div>
-            )}
-
             {!guidePlaced && (
               <InThisGuide
                 items={showContents ? p.toc : []}
@@ -192,7 +186,10 @@ export function ArticleView(p: ArticleViewProps) {
                 ) : s.variant === "widget" && s.gyg ? (
                   <GygWidget key={i} tour={s.gyg.tour} cmp={s.gyg.cmp} />
                 ) : (
-                  <ProductBlock key={i} products={s.products} variant={s.variant} currentPath={p.path} />
+                  <div key={i}>
+                    <ProductBlock products={s.products} variant={s.variant} currentPath={p.path} />
+                    <PartnerLine plural className="-mt-8 mb-10" />
+                  </div>
                 ),
               )}
             </div>
