@@ -71,6 +71,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
           const alignRight = i >= items.length - 2;
           // Long menus (e.g. every tour) use two columns so they stay short.
           const wide = (item.children?.length ?? 0) > 8;
+          const rows = Math.ceil((item.children?.length ?? 0) / 2);
           return (
             <li
               key={item.label}
@@ -150,7 +151,11 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                       isOpen ? "visible translate-y-0 opacity-100" : "invisible -translate-y-1 opacity-0",
                     )}
                   >
-                    <ul className={cn("border border-line border-t-2 border-t-pompeian bg-paper p-2 shadow-[0_18px_40px_-20px_rgba(29,25,21,0.35)]", wide && "grid grid-cols-2 gap-x-1")}>
+                    <ul
+                      className={cn("border border-line border-t-2 border-t-pompeian bg-paper p-2 shadow-[0_18px_40px_-20px_rgba(29,25,21,0.35)]", wide && "grid grid-flow-col grid-cols-2 gap-x-1")}
+                      // Two columns read downwards, so the order is the same as in the phone menu.
+                      style={wide ? { gridTemplateRows: `repeat(${rows}, auto)` } : undefined}
+                    >
                       {item.children.map((c) => {
                         const cls = "block rounded-sm px-3 py-2 hover:bg-parchment focus-visible:bg-parchment aria-[current=page]:bg-parchment";
                         const body = (
@@ -176,7 +181,7 @@ export function DesktopNav({ items }: { items: NavItem[] }) {
                         );
                       })}
                       {item.href && (
-                        <li className={cn("mt-1 border-t border-line pt-1", wide && "col-span-2")}>
+                        <li className={cn("mt-1 border-t border-line pt-1", wide && "col-span-2 col-start-1")} style={wide ? { gridRow: rows + 1 } : undefined}>
                           <Link href={item.href} onClick={() => setOpen(null)} className="block px-3 py-2 text-[0.85rem] font-semibold text-pompeian hover:underline">
                             View all in {item.label} →
                           </Link>

@@ -13,6 +13,9 @@ export const SECTION_CAMPAIGN: Record<string, string> = {
   "pompeii-and-beyond": "beyond",
 };
 
+/** The Tickets menu is the same on every page, so its links keep the owner's code exactly as written. */
+const MENU_CAMPAIGN = "pompeii-menu";
+
 const SUFFIX_RE = new RegExp(`-(?:home|${[...new Set(Object.values(SECTION_CAMPAIGN))].join("|")})$`);
 
 /** The page's campaign suffix: "home" on the homepage, else from the article's section or the first URL segment. */
@@ -30,7 +33,7 @@ export function withCampaign(url: string, suffix: string | null) {
     return url;
   }
   const cmp = u.searchParams.get("cmp");
-  if (!cmp) return url;
+  if (!cmp || cmp === MENU_CAMPAIGN) return url;
   const base = cmp.replace(SUFFIX_RE, "");
   u.searchParams.set("cmp", suffix ? `${base}-${suffix}` : base);
   return u.href;
